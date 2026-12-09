@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import java.util.Locale
@@ -84,6 +85,8 @@ class ConnectActivity : Activity() {
     }
 
     private fun openGamepad() {
+        // The soft keyboard does not always close by itself when the next screen opens.
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(hostInput.windowToken, 0)
         startActivity(Intent(this, GamepadActivity::class.java))
     }
 

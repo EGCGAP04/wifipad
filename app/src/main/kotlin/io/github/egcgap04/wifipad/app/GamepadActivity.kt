@@ -60,7 +60,8 @@ class GamepadActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.setDecorFitsSystemWindows(false)
             window.insetsController?.apply {
-                hide(WindowInsets.Type.systemBars())
+                // Also the keyboard: if it was still opening on the previous screen, it can end up over the gamepad.
+                hide(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
                 systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
         } else {
