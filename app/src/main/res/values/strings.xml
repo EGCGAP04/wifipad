@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">wifipad</string>
-    <string name="connect_hint">Run the wifipad server on your PC and enter its IP address. The phone and the PC must be on the same network.</string>
+    <string name="connect_hint">Run the wifipad server on your PC. The phone and the PC must be on the same network.</string>
+    <string name="servers_title">PCs on your network</string>
+    <string name="searching">Searching…</string>
+    <string name="search">Search</string>
+    <!-- IP address · status -->
+    <string name="server_detail" translatable="false">%1$s · %2$s</string>
+    <string name="server_unnamed">Unnamed PC</string>
+    <string name="status_free">Available</string>
+    <string name="status_busy">In use</string>
+    <string name="manual_title">Not listed? Enter its IP address</string>
     <string name="host_label">PC IP address</string>
     <string name="port_label">Port</string>
     <string name="connect">Connect</string>
     <string name="error_host">Enter an IPv4 address, like 192.168.0.10</string>
     <string name="error_port">Enter a port between 1 and 65535</string>
-    <string name="local_network_denied">wifipad needs access to devices on your local network to send the controls to your PC. You can allow it in the app settings.</string>
+    <string name="local_network_denied">wifipad needs access to devices on your local network to find your PC and send it the controls. You can allow it in the app settings.</string>
     <string name="open_settings">Settings</string>
 </resources>

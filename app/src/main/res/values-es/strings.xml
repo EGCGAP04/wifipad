@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connect_hint">Corré el servidor de wifipad en la PC y escribí su dirección IP. El celular y la PC tienen que estar en la misma red.</string>
+    <string name="connect_hint">Corré el servidor de wifipad en la PC. El celular y la PC tienen que estar en la misma red.</string>
+    <string name="servers_title">PCs en la red</string>
+    <string name="searching">Buscando…</string>
+    <string name="search">Buscar</string>
+    <string name="server_unnamed">PC sin nombre</string>
+    <string name="status_free">Libre</string>
+    <string name="status_busy">En uso</string>
+    <string name="manual_title">¿No aparece? Escribí su IP</string>
     <string name="host_label">IP de la PC</string>
     <string name="port_label">Puerto</string>
     <string name="connect">Conectar</string>
     <string name="error_host">Escribí una dirección IPv4, como 192.168.0.10</string>
     <string name="error_port">Escribí un puerto entre 1 y 65535</string>
-    <string name="local_network_denied">wifipad necesita acceso a los dispositivos de la red local para mandar el control a la PC. Podés permitirlo en los ajustes de la app.</string>
+    <string name="local_network_denied">wifipad necesita acceso a los dispositivos de la red local para encontrar la PC y mandarle el control. Podés permitirlo en los ajustes de la app.</string>
     <string name="open_settings">Ajustes</string>
 </resources>
