@@ -16,6 +16,8 @@
     <string name="connect">Connect</string>
     <string name="error_host">Enter an IPv4 address, like 192.168.0.10</string>
     <string name="error_port">Enter a port between 1 and 65535</string>
+    <string name="notice_no_answer">The PC is not answering.\nCheck that the server is running and that the phone is on the same network.</string>
+    <string name="notice_busy">The PC is in use by another phone.</string>
     <string name="local_network_denied">wifipad needs access to devices on your local network to find your PC and send it the controls. You can allow it in the app settings.</string>
     <string name="open_settings">Settings</string>
 </resources>

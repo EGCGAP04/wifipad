@@ -39,15 +39,19 @@ class ServerSearch(
     /** The servers that are answering now, in the order they were found. */
     val servers: StateFlow<List<FoundServer>> = mutableServers.asStateFlow()
 
-    /** Searches until cancelled. The caller closes [socket], which must not be connected. */
+    /**
+     * Searches until cancelled. The caller closes [socket], which can be shared with other senders,
+     * but not connected: an answer can come from another address of the PC.
+     */
     suspend fun run(socket: DatagramSocket): Unit = withContext(Dispatchers.IO) {
         val nonce = Random.nextInt().toUInt()
         val query = Discovery.encodeQuery(nonce)
         // One byte more than a reply, so longer datagrams are not truncated to a valid size.
         val buffer = ByteArray(Discovery.MESSAGE_SIZE + 1)
         val datagram = DatagramPacket(buffer, buffer.size)
-        // Cancelling does not interrupt receive(), so it wakes up often to notice.
-        socket.soTimeout = POLL_MS
+        // Each visit to the gamepad uses a new socket, and the server takes a moment to release the
+        // last one. Asking before that, this same phone would look like another client.
+        delay(SERVER_RELEASE_MS)
 
         while (true) {
             for (target in targets()) {
@@ -62,6 +66,8 @@ class ServerSearch(
                 ensureActive()
                 datagram.length = buffer.size
                 try {
+                    // Cancelling does not interrupt receive(), so it wakes up often to notice.
+                    socket.soTimeout = POLL_MS
                     socket.receive(datagram)
                     val reply = Discovery.decodeReply(buffer, datagram.length)
                     if (reply != null && reply.nonce == nonce) {
@@ -70,17 +76,22 @@ class ServerSearch(
                 } catch (e: SocketTimeoutException) {
                     // Nobody answered for now.
                 } catch (e: IOException) {
-                    delay(POLL_MS.toLong()) // It could fail again at once: do not spin.
+                    // No network, or the socket was closed. It could fail again at once: do not spin.
+                    delay(POLL_MS.toLong())
                 }
                 mutableServers.value = list.current(System.nanoTime())
             }
         }
     }
 
-    private companion object {
+    companion object {
         /** The spec allows one query per second to each address. */
         const val PERIOD_MS = 1000L
-        const val POLL_MS = 100
+
+        private const val POLL_MS = 100
+
+        /** A bit more than the server timeout (250 ms). */
+        private const val SERVER_RELEASE_MS = 350L
     }
 }
 

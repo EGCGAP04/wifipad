@@ -38,6 +38,21 @@ class GamepadLayoutTest {
     }
 
     @Test
+    fun `the notice does not cover any control`() {
+        for ((width, height) in sizes) {
+            val layout = GamepadLayout(width, height)
+            val area = layout.notice
+            assertTrue(area.left < area.right && area.top < area.bottom)
+            assertTrue(area.bottom - area.top > 4 * area.textSize, "there is room for some lines")
+            for (c in layout.controls) {
+                val nearestX = c.x.coerceIn(area.left, area.right)
+                val nearestY = c.y.coerceIn(area.top, area.bottom)
+                assertTrue(!c.hits(nearestX, nearestY), "${c::class.simpleName} at (${c.x}, ${c.y}) in $width x $height")
+            }
+        }
+    }
+
+    @Test
     fun `face buttons are placed like on an Xbox gamepad`() {
         val layout = GamepadLayout(2400f, 1080f)
         val (y, a, x, b) = listOf(GamepadState.Y, GamepadState.A, GamepadState.X, GamepadState.B)

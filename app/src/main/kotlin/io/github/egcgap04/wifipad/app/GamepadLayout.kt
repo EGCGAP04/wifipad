@@ -86,6 +86,9 @@ class Button(x: Float, y: Float, radius: Float, val button: Int, val label: Stri
 class Trigger(x: Float, y: Float, radius: Float, val isLeft: Boolean, val label: String) :
     Control(x, y, radius)
 
+/** The area for a notice, and the size of its text, in pixels. */
+class Notice(val left: Float, val top: Float, val right: Float, val bottom: Float, val textSize: Float)
+
 /** Where each control goes on a screen of [width] × [height] pixels. */
 class GamepadLayout(val width: Float, val height: Float) {
     // Sizes depend on `unit`, the side of the square that fits in each half of the screen, and
@@ -131,6 +134,9 @@ class GamepadLayout(val width: Float, val height: Float) {
     )
 
     val sticks = listOf(leftStick, rightStick)
+
+    /** The free space below Back, Guide and Start, to write a notice without covering any control. */
+    val notice = Notice(width * 0.3f, height * 0.28f, width * 0.7f, height * 0.52f, textSize = unit * 0.045f)
 
     val controls: List<Control> = sticks + dpad + triggers + buttons
 

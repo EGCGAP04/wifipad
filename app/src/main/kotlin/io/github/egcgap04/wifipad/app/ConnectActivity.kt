@@ -26,7 +26,6 @@ import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** First screen: the PCs found on the network, or the address of the one running the server. */
@@ -103,8 +102,6 @@ class ConnectActivity : Activity() {
         }
         searchJob = scope.launch {
             launch { search.servers.collect { runOnUiThread { showServers(it, searching = true) } } }
-            // Coming back from the gamepad, the PC is still in use by it until the server times out.
-            delay(SERVER_RELEASE_MS)
             DatagramSocket().use { search.run(it) }
         }
     }
@@ -208,8 +205,5 @@ class ConnectActivity : Activity() {
     private companion object {
         const val REQUEST_TO_CONNECT = 1
         const val REQUEST_TO_SEARCH = 2
-
-        /** A bit more than the server timeout (250 ms). */
-        const val SERVER_RELEASE_MS = 350L
     }
 }
