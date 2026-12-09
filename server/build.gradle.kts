@@ -20,10 +20,10 @@ application {
     applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
 }
 
-// Test client without a phone: ./gradlew :server:runFakeClient [--args="--host HOST --port PORT"]
+// Test client without a phone: ./gradlew :server:runFakeClient [--args="--help"]
 tasks.register<JavaExec>("runFakeClient") {
     group = "application"
-    description = "Sends an animated test pattern to the server at 60 Hz."
+    description = "Sends an animated test pattern to the server at 60 Hz, or lists the servers with --discover."
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = "io.github.egcgap04.wifipad.server.FakeClientKt"
 }

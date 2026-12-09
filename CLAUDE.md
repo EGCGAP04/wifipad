@@ -87,34 +87,33 @@ Verificar el gamepad virtual en la PC: `evtest` (eventos crudos) y `jstest-gtk` 
 
 ## Arquitectura
 
+Los detalles de cada clase están en sus comentarios. Acá van el reparto y las decisiones que no se ven leyendo un solo archivo.
+
 ### `:protocol`
-- `GamepadState`: data class inmutable con el estado completo, todo en `Int`. Valida los rangos en `init` (tira `IllegalArgumentException`): quien lo construye tiene que limitar los valores antes. Constantes de bits de botones (`GamepadState.A`, `DPAD_UP`, ...), `isPressed(button)` y `GamepadState.NEUTRAL`.
-- `Protocol`: `encode(state, seq: UInt): ByteArray` y `decode(bytes, length = bytes.size): Packet?` con `ByteBuffer` en `LITTLE_ENDIAN`. `decode` devuelve `null` si el paquete es inválido; `length` permite pasarle el buffer de recepción del servidor sin copiarlo. `Packet(seq: UInt, state)`.
-- `Protocol.isNewer(seq, last)`: comparación con aritmética de números de serie.
-- `Discovery`: encode y decode de la pregunta y la respuesta de descubrimiento (`encodeQuery`, `decodeQuery`, `encodeReply`, `decodeReply`), con `DiscoveryReply(nonce, status, name)` y `ServerStatus`. Igual que en `Protocol`, los `decode` devuelven `null` si el mensaje es inválido y aceptan `length`. El nombre sale limpio de `decodeReply` (sin caracteres de control ni de formato), porque lo puede mandar cualquiera de la red; comparar el `nonce` le toca a quien preguntó.
+- `GamepadState`: el estado completo, inmutable y todo en `Int`. Valida los rangos al construirse (tira `IllegalArgumentException`): quien lo construye tiene que limitar los valores antes.
+- `Protocol` y `Discovery`: encode y decode del paquete del control y de los mensajes de descubrimiento. Los `decode` devuelven `null` si el mensaje es inválido, y aceptan `length` para leer el buffer de recepción sin copiarlo. El nombre de la PC ya sale sin caracteres peligrosos de `decodeReply`; comparar el `nonce` le toca a quien preguntó.
 - Sin dependencias, sin I/O, sin APIs que no existan en Android API 26. Compila con `jvmToolchain(17)`.
 
 ### `:server`
-- `Evdev.kt`: bindings JNA mínimas de libevdev (solo las funciones que se usan) e `InputAbsinfo`. Cargar con el nombre `"evdev"` y, si falla, con la ruta `libevdev.so.2`, para no exigir el paquete `-dev`. `InputCodes.kt`: constantes de `<linux/input-event-codes.h>` con los nombres de C.
-- `GamepadEvents.kt`: el mapeo de `docs/protocol.md` (`BUTTONS`, `AXES`, D-pad a `ABS_HAT0X/Y`) y `forEachChange(old, new, emit)`, que calcula los eventos que cambiaron. Es puro e `inline` (no reserva memoria en el loop) y es lo que se testea, porque el CI no tiene `/dev/uinput`.
-- `VirtualGamepad`: `create()` arma el dispositivo con `AXES` y `BUTTONS`; `update(state)` emite lo que cambió, seguido de `SYN_REPORT`. Implementa `AutoCloseable` y destruye el dispositivo al cerrar (también en Ctrl+C, con un shutdown hook). Si falta permiso sobre `/dev/uinput`, el error apunta a la regla de udev.
-- `ClientSession`: reglas del servidor de `docs/protocol.md` (un cliente enganchado, `seq` con `Protocol.isNewer`, timeout de 250 ms). Recibe el tiempo (`System.nanoTime()`) como parámetro, así se testea sin reloj ni socket. `statusFor(sender)` da el estado para el descubrimiento y no cambia nada.
-- `Main.kt`: loop UDP con `DatagramSocket` y `soTimeout` de 50 ms para chequear el timeout, y CLI mínima parseada a mano (`parseArgs`: `--port`, `--help`). Solo el hilo principal toca el `VirtualGamepad`: en Ctrl+C, el shutdown hook cierra el socket y espera a que el loop salga y destruya el dispositivo. `serve` recibe el nombre de la PC y una función para actualizar el gamepad, así se testea con sockets locales y sin `/dev/uinput` (`ServeTest`). También contesta el descubrimiento, desde el mismo socket; si una respuesta no se puede mandar, la descarta, porque cualquiera puede mandar una pregunta imposible de contestar (por ejemplo, con puerto de origen 0).
-- `FakeClient.kt`: segundo `main` que manda paquetes a 60 Hz con un patrón (sticks girando, gatillos subiendo y bajando, botones y D-pad de a uno). El patrón es una función pura del tiempo (`fakeState`), con tests. Expuesto como tarea `runFakeClient` (`--host`, `--port`, `--discover`).
-- `Discover.kt`: el lado cliente del descubrimiento para `runFakeClient --discover`. Pregunta al broadcast de cada red activa y a `--host`, tres veces en tres segundos, y lista quién contestó.
+- `Main.kt`: CLI y loop UDP (`serve`), que también contesta el descubrimiento. Solo el hilo principal toca el `VirtualGamepad`: en Ctrl+C, el shutdown hook cierra el socket y espera a que el loop salga y destruya el dispositivo. `serve` recibe una función para actualizar el gamepad, así se testea con sockets locales y sin `/dev/uinput`.
+- `ClientSession`: las reglas del servidor de `docs/protocol.md`. Recibe el tiempo como parámetro, así se testea sin reloj ni socket.
+- `VirtualGamepad`: crea el dispositivo, emite lo que cambió y lo destruye al cerrar. `GamepadEvents.kt` tiene el mapeo a evdev y calcula los cambios; es puro, y es lo que se testea, porque el CI no tiene `/dev/uinput`.
+- `Evdev.kt` e `InputCodes.kt`: bindings JNA mínimas (solo las funciones que se usan) y las constantes con los nombres de C. Se carga `"evdev"` y, si falla, `libevdev.so.2`, para no exigir el paquete `-dev`.
+- `FakeClient.kt` y `Discover.kt`: el cliente de prueba, `runFakeClient`. El patrón es una función pura del tiempo, con tests.
 - Reutilizar buffers en el loop. No hace falta optimizar más.
 
 ### `:app`
-- Sin AndroidX: `Activity` y vistas del framework, más `kotlinx-coroutines`. Kotlin lo compila el soporte integrado de AGP 9 (no hay plugin `kotlin-android`), por eso los tests usan `kotlin-test-junit` explícito.
-- `ConnectActivity`: pantalla de conexión, con la lista de PCs encontradas y, como alternativa, la IP y el puerto a mano. Busca mientras está visible (`onStart`/`onStop`), en el puerto del formulario. `ConnectionSettings.parseHost/parsePort` validan (solo IPv4, sin DNS en el hilo principal) y son lo que se testea; `ConnectionStore` guarda lo último en `SharedPreferences`. `ACCESS_LOCAL_NETWORK` (ver gotchas) se pide al tocar **Buscar** o **Conectar**, no al abrir la app; si se lo niegan, ofrece ir a los ajustes de la app.
-- `ServerSearch`: el lado cliente del descubrimiento. `run(socket)` pregunta una vez por segundo al broadcast de cada red (`broadcastAddresses()`) y a la última IP guardada, y publica en un `StateFlow` quién contesta. No hay que hacer `connect()` del socket: la respuesta puede venir de otra IP de la PC. `ServerList` es la parte pura: una fila por dirección, en orden de aparición, y 3,5 s sin respuesta para sacarla.
-- `GamepadView`: `View` custom que dibuja en `Canvas` y maneja multitouch por **pointer ID**: cada dedo "captura" el control donde empezó el toque hasta que lo levanta (`ACTION_POINTER_DOWN/UP`, `ACTION_MOVE` recorriendo todos los pointers, `ACTION_CANCEL` suelta todo). Los botones quedan apretados aunque el dedo se salga; el D-pad, en cambio, sigue al dedo: la dirección sale del ángulo respecto del centro (8 sectores de 45°, con zona muerta), así se desliza entre direcciones sin levantar el dedo y nunca manda dos opuestas. Los gatillos (`Trigger`) son digitales, 0 o 255, porque la pantalla no mide presión. Solo dibuja y traduce eventos: la lógica es pura y con tests de JVM, en `GamepadLayout` (posición de cada control según el tamaño, distribución de Xbox, stick limitado al círculo unitario) y `TouchTracker` (qué dedo tiene qué control). La muestra `GamepadActivity`.
-- L3/R3: doble toque en el stick. El segundo toque tiene que llegar a menos de 300 ms del **primer toque** (no de cuando se levantó), así volver a agarrar el stick enseguida después de moverlo no cuenta. `TouchTracker` recibe el tiempo del evento (`MotionEvent.getEventTime()`), así se testea sin reloj.
-- El estado se publica en un `StateFlow<GamepadState>`.
-- `UdpSender`: corrutina en `Dispatchers.IO` que cada ~16 ms toma el último estado, lo codifica con `:protocol` y lo manda con `DatagramSocket`. No encola estados. Cada `run()` usa un socket nuevo y empieza `seq` en 0: el servidor lo ve como un cliente nuevo y lo acepta cuando vence el anterior. Los errores de envío se ignoran (el próximo paquete reintenta). Se testea contra un socket local.
-- Pantalla del gamepad: landscape (`sensorLandscape`), fullscreen inmersivo y siempre encendida (`keepScreenOn` de la vista, que vale solo mientras el control está en pantalla).
-- Vibración corta con `performHapticFeedback` cuando se aprieta algo nuevo: un botón, L3/R3, un gatillo o una dirección del D-pad. No vibra al soltar ni al mover un stick. No necesita permiso y respeta la respuesta táctil del sistema. Qué cuenta como "algo nuevo" lo decide `GamepadState.hasNewPress` (`Haptics.kt`), que es puro y tiene tests.
-- `GamepadActivity` corre el `UdpSender` entre `onResume` y `onPause`: al salir de la app o ir a segundo plano, cancela el envío y el sender manda un estado neutro antes de cerrar el socket.
+- Sin AndroidX: `Activity` y vistas del framework, más `kotlinx-coroutines`. Kotlin lo compila el soporte integrado de AGP 9 (no hay plugin `kotlin-android`), por eso los tests usan `kotlin-test-junit` explícito. No hay `Dispatchers.Main` (sería otra dependencia): para tocar las vistas desde una corrutina, `runOnUiThread`.
+- La lógica va en clases puras con tests de JVM, y las `Activity` y `View` solo conectan y dibujan.
+- `ConnectActivity`: las PCs encontradas y, como alternativa, la IP y el puerto a mano. Busca mientras está visible, en el puerto del formulario. `ConnectionSettings` valida (solo IPv4, sin DNS en el hilo principal) y `ConnectionStore` guarda la última PC. `ACCESS_LOCAL_NETWORK` (ver gotchas) se pide al tocar **Buscar** o **Conectar**, no al abrir la app.
+- `ServerSearch`: el lado cliente del descubrimiento. Pregunta una vez por segundo y publica en un `StateFlow` quién contesta. `ServerList` es la parte pura: una fila por dirección, que se va a los 3,5 s sin respuesta. No hacer `connect()` del socket: la respuesta puede venir de otra IP de la PC.
+- `GamepadActivity`: el control, en landscape, pantalla completa y siempre encendida. Corre el `UdpSender` entre `onResume` y `onPause`, y muestra un aviso si la PC no responde o está ocupada.
+- `UdpSender`: cada ~16 ms manda el último estado del `StateFlow`, sin encolar, y al cancelarse manda uno neutro. Cada `run()` usa un socket nuevo y empieza `seq` en 0: el servidor lo ve como un cliente nuevo. En paralelo corre un `ServerSearch` **en el mismo socket**, porque el servidor distingue a los clientes por dirección y puerto. Los errores de envío se ignoran: el próximo paquete reintenta.
+- `GamepadView`: dibuja en `Canvas` y pasa los toques a `TouchTracker`, con las posiciones de `GamepadLayout`. Multitouch por **pointer ID**: cada dedo "captura" el control donde empezó el toque hasta que lo levanta.
+  - Los botones quedan apretados aunque el dedo se salga; el D-pad, en cambio, sigue al dedo y nunca manda dos direcciones opuestas.
+  - L3/R3: doble toque en el stick. Los 300 ms se cuentan desde el **primer toque**, no desde que se levantó, así volver a agarrar el stick después de moverlo no cuenta.
+  - Los gatillos son digitales (0 o 255): la pantalla no mide presión.
+  - Vibra con `performHapticFeedback` al apretar algo nuevo (`hasNewPress`), no al soltar ni al mover un stick. No necesita permiso y respeta los ajustes del sistema.
 
 ## Convenciones
 
@@ -131,7 +130,7 @@ Verificar el gamepad virtual en la PC: `evtest` (eventos crudos) y `jstest-gtk` 
 - **`seq` da la vuelta** a los 2³²: usar `Protocol.isNewer`, nunca `>`. En Kotlin, `seq` es `UInt`.
 - **`ByteBuffer` en `:protocol`**: usar solo los accesos absolutos (`getInt(index)`, `put(index, b)`). Los métodos de `Buffer` (`position`, `flip`, `limit`...) compilados con JDK 9+ apuntan a sobrecargas que las versiones viejas de Android pueden no tener.
 - **Timeout**: 250 ms sin paquetes válidos → soltar todo y centrar ejes. Nunca dejar un botón trabado.
-- **Emulador de Android**: la PC host es `10.0.2.2`, no `127.0.0.1`.
+- **Emulador de Android**: la PC host es `10.0.2.2`, no `127.0.0.1`. La búsqueda también la encuentra.
 - **Red local en Android 17**: con `targetSdk 37`, mandar paquetes a la LAN requiere el permiso `ACCESS_LOCAL_NETWORK`, que se pide en tiempo de ejecución (el sistema lo muestra como "dispositivos cercanos"). Sin él, `send` falla con `EPERM` y no llega nada, también en el emulador.
 - **Firewall**: si `ufw` está activo, `sudo ufw allow 7654/udp`.
 - **Reconocimiento en juegos**: el servidor imita un control de Xbox 360 (IDs y códigos de `xpad`) para que SDL/Steam lo mapeen solo.
@@ -143,7 +142,7 @@ Verificar el gamepad virtual en la PC: `evtest` (eventos crudos) y `jstest-gtk` 
 - [x] M2: `:server` funcionando con `runFakeClient`. Verificado con `evtest` y `jstest-gtk`.
 - [x] M3: `:app` MVP: campo IP/puerto, stick izquierdo, A/B/X/Y y Start, envío a 60 Hz.
 - [x] M4: layout completo (dos sticks, gatillos, D-pad, bumpers), vibración, pantalla siempre encendida.
-- [ ] M5: descubrimiento automático de la PC en la red local.
+- [x] M5: descubrimiento automático de la PC en la red local, y aviso en el control si no responde.
 - [ ] M6: layouts configurables.
 - [ ] M7: giroscopio.
 - [ ] M8: evaluar soporte para Windows (ViGEmClient vía JNA).

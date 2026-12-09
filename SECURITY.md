@@ -15,7 +15,12 @@ Incluí, si podés:
 
 ## Alcance
 
-wifipad está pensado para usarse en una red local de confianza. El protocolo UDP **no tiene autenticación ni cifrado**: cualquier equipo de la red que llegue al puerto del servidor puede mandar paquetes válidos. Eso es una limitación conocida, no una vulnerabilidad. Igual son bienvenidos los reportes sobre, por ejemplo:
+wifipad está pensado para usarse en una red local de confianza. El protocolo UDP **no tiene autenticación ni cifrado**: cualquier equipo de la red que llegue al puerto del servidor puede mandar paquetes válidos. Además, para que la app encuentre la PC:
 
-- Paquetes que hagan fallar o colgar al servidor, o que dejen botones trabados.
+- El servidor le dice el nombre de la PC, y si hay un celular conectado, a cualquiera que pregunte.
+- La app muestra lo que contesta la red: otro equipo puede aparecer en la lista con el nombre de tu PC. Si lo elegís, recibe lo que tocás en el control, y nada más.
+
+Son limitaciones conocidas, no vulnerabilidades. Igual son bienvenidos los reportes sobre, por ejemplo:
+
+- Paquetes que hagan fallar o colgar al servidor o a la app, o que dejen botones trabados.
 - Problemas con los permisos de `/dev/uinput` o con la regla de `udev`.
