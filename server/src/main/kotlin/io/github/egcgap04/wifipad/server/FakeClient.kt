@@ -13,13 +13,14 @@ import kotlin.math.sin
 
 // Test client without a phone: sends an animated pattern at 60 Hz (`./gradlew :server:runFakeClient`).
 
-private const val FAKE_CLIENT_USAGE = """Usage: runFakeClient [--host HOST] [--port PORT]
+private const val FAKE_CLIENT_USAGE = """Usage: runFakeClient [--host HOST] [--port PORT] [--discover]
 
 Sends an animated test pattern to a wifipad server at 60 Hz, like the app would.
 
 Options:
   --host HOST   Server address (default: 127.0.0.1)
   --port PORT   Server UDP port (default: 7654)
+  --discover    Do not send the pattern: list the servers found on the local network and on HOST
   -h, --help    Show this help"""
 
 private const val PERIOD_NANOS = 1_000_000_000L / 60
@@ -29,6 +30,7 @@ private const val BUTTON_COUNT = 15 // Bits 0..14: every button, D-pad included.
 internal data class FakeClientOptions(
     val host: String = "127.0.0.1",
     val port: Int = Protocol.DEFAULT_PORT,
+    val discover: Boolean = false,
     val help: Boolean = false,
 )
 
@@ -41,6 +43,7 @@ internal fun parseFakeClientArgs(args: Array<String>): FakeClientOptions {
             "-h", "--help" -> options = options.copy(help = true)
             "--host" -> options = options.copy(host = requireNotNull(args.getOrNull(i++)) { "--host needs a value" })
             "--port" -> options = options.copy(port = parsePort(args.getOrNull(i++)))
+            "--discover" -> options = options.copy(discover = true)
             else -> throw IllegalArgumentException("unknown option: $arg")
         }
     }
@@ -87,6 +90,10 @@ fun main(args: Array<String>) {
     }
     val server = InetSocketAddress(options.host, options.port)
     if (server.isUnresolved) fail("Unknown host: ${options.host}")
+    if (options.discover) {
+        listServers(server)
+        return
+    }
 
     println("Sending a test pattern to ${options.host}:${options.port} at 60 Hz. Press Ctrl+C to stop.")
     DatagramSocket().use { socket ->

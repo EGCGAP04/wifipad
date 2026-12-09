@@ -47,6 +47,7 @@ class FakeClientTest {
             FakeClientOptions(host = "192.168.0.5", port = 9000),
             parseFakeClientArgs(arrayOf("--host", "192.168.0.5", "--port", "9000")),
         )
+        assertEquals(FakeClientOptions(discover = true), parseFakeClientArgs(arrayOf("--discover")))
         assertEquals(true, parseFakeClientArgs(arrayOf("-h")).help)
         for (args in listOf(arrayOf("--host"), arrayOf("--port", "0"), arrayOf("--foo"))) {
             assertFailsWith<IllegalArgumentException>(args.joinToString(" ")) { parseFakeClientArgs(args) }

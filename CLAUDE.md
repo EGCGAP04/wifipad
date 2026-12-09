@@ -75,6 +75,7 @@ Reglas:
 ./gradlew :server:test
 ./gradlew :server:run --args="--port 7654"  # correr el servidor
 ./gradlew :server:runFakeClient             # cliente de prueba sin celular (manda un patrón animado)
+./gradlew :server:runFakeClient --args="--discover"  # lista los servidores de la red local
 ./gradlew :server:installDist               # binario en server/build/install/server/bin/
 ./gradlew :app:assembleDebug
 ./gradlew :app:installDebug                 # celular por USB o depuración inalámbrica
@@ -97,9 +98,10 @@ Verificar el gamepad virtual en la PC: `evtest` (eventos crudos) y `jstest-gtk` 
 - `Evdev.kt`: bindings JNA mínimas de libevdev (solo las funciones que se usan) e `InputAbsinfo`. Cargar con el nombre `"evdev"` y, si falla, con la ruta `libevdev.so.2`, para no exigir el paquete `-dev`. `InputCodes.kt`: constantes de `<linux/input-event-codes.h>` con los nombres de C.
 - `GamepadEvents.kt`: el mapeo de `docs/protocol.md` (`BUTTONS`, `AXES`, D-pad a `ABS_HAT0X/Y`) y `forEachChange(old, new, emit)`, que calcula los eventos que cambiaron. Es puro e `inline` (no reserva memoria en el loop) y es lo que se testea, porque el CI no tiene `/dev/uinput`.
 - `VirtualGamepad`: `create()` arma el dispositivo con `AXES` y `BUTTONS`; `update(state)` emite lo que cambió, seguido de `SYN_REPORT`. Implementa `AutoCloseable` y destruye el dispositivo al cerrar (también en Ctrl+C, con un shutdown hook). Si falta permiso sobre `/dev/uinput`, el error apunta a la regla de udev.
-- `ClientSession`: reglas del servidor de `docs/protocol.md` (un cliente enganchado, `seq` con `Protocol.isNewer`, timeout de 250 ms). Recibe el tiempo (`System.nanoTime()`) como parámetro, así se testea sin reloj ni socket.
-- `Main.kt`: loop UDP con `DatagramSocket` y `soTimeout` de 50 ms para chequear el timeout, y CLI mínima parseada a mano (`parseArgs`: `--port`, `--help`). Solo el hilo principal toca el `VirtualGamepad`: en Ctrl+C, el shutdown hook cierra el socket y espera a que el loop salga y destruya el dispositivo.
-- `FakeClient.kt`: segundo `main` que manda paquetes a 60 Hz con un patrón (sticks girando, gatillos subiendo y bajando, botones y D-pad de a uno). El patrón es una función pura del tiempo (`fakeState`), con tests. Expuesto como tarea `runFakeClient` (`--host`, `--port`).
+- `ClientSession`: reglas del servidor de `docs/protocol.md` (un cliente enganchado, `seq` con `Protocol.isNewer`, timeout de 250 ms). Recibe el tiempo (`System.nanoTime()`) como parámetro, así se testea sin reloj ni socket. `statusFor(sender)` da el estado para el descubrimiento y no cambia nada.
+- `Main.kt`: loop UDP con `DatagramSocket` y `soTimeout` de 50 ms para chequear el timeout, y CLI mínima parseada a mano (`parseArgs`: `--port`, `--help`). Solo el hilo principal toca el `VirtualGamepad`: en Ctrl+C, el shutdown hook cierra el socket y espera a que el loop salga y destruya el dispositivo. `serve` recibe el nombre de la PC y una función para actualizar el gamepad, así se testea con sockets locales y sin `/dev/uinput` (`ServeTest`). También contesta el descubrimiento, desde el mismo socket; si una respuesta no se puede mandar, la descarta, porque cualquiera puede mandar una pregunta imposible de contestar (por ejemplo, con puerto de origen 0).
+- `FakeClient.kt`: segundo `main` que manda paquetes a 60 Hz con un patrón (sticks girando, gatillos subiendo y bajando, botones y D-pad de a uno). El patrón es una función pura del tiempo (`fakeState`), con tests. Expuesto como tarea `runFakeClient` (`--host`, `--port`, `--discover`).
+- `Discover.kt`: el lado cliente del descubrimiento para `runFakeClient --discover`. Pregunta al broadcast de cada red activa y a `--host`, tres veces en tres segundos, y lista quién contestó.
 - Reutilizar buffers en el loop. No hace falta optimizar más.
 
 ### `:app`
