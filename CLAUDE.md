@@ -58,7 +58,7 @@ Fuera de alcance por ahora (no agregar sin que lo pida): Bluetooth/HID, soporte 
 Reglas:
 - Cualquier cambio al formato del paquete se hace **primero** en `docs/protocol.md`, después en `:protocol`, y sube `version`.
 - Todo el encode/decode vive en `:protocol`. `:app` y `:server` nunca arman ni leen bytes por su cuenta.
-- El vector de prueba de `docs/protocol.md` es un test obligatorio de `:protocol`.
+- Los vectores de prueba de `docs/protocol.md` son tests obligatorios de `:protocol`.
 - El cliente manda el **estado completo** a frecuencia fija, nunca eventos sueltos.
 
 ## Entorno
@@ -90,6 +90,7 @@ Verificar el gamepad virtual en la PC: `evtest` (eventos crudos) y `jstest-gtk` 
 - `GamepadState`: data class inmutable con el estado completo, todo en `Int`. Valida los rangos en `init` (tira `IllegalArgumentException`): quien lo construye tiene que limitar los valores antes. Constantes de bits de botones (`GamepadState.A`, `DPAD_UP`, ...), `isPressed(button)` y `GamepadState.NEUTRAL`.
 - `Protocol`: `encode(state, seq: UInt): ByteArray` y `decode(bytes, length = bytes.size): Packet?` con `ByteBuffer` en `LITTLE_ENDIAN`. `decode` devuelve `null` si el paquete es inválido; `length` permite pasarle el buffer de recepción del servidor sin copiarlo. `Packet(seq: UInt, state)`.
 - `Protocol.isNewer(seq, last)`: comparación con aritmética de números de serie.
+- `Discovery`: encode y decode de la pregunta y la respuesta de descubrimiento (`encodeQuery`, `decodeQuery`, `encodeReply`, `decodeReply`), con `DiscoveryReply(nonce, status, name)` y `ServerStatus`. Igual que en `Protocol`, los `decode` devuelven `null` si el mensaje es inválido y aceptan `length`. El nombre sale limpio de `decodeReply` (sin caracteres de control ni de formato), porque lo puede mandar cualquiera de la red; comparar el `nonce` le toca a quien preguntó.
 - Sin dependencias, sin I/O, sin APIs que no existan en Android API 26. Compila con `jvmToolchain(17)`.
 
 ### `:server`
