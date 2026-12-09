@@ -1,16 +1,22 @@
 package io.github.egcgap04.wifipad.server
 
+import io.github.egcgap04.wifipad.protocol.Discovery
+import io.github.egcgap04.wifipad.protocol.DiscoveryReply
 import io.github.egcgap04.wifipad.protocol.GamepadState
 import io.github.egcgap04.wifipad.protocol.Protocol
+import java.io.File
+import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.SocketAddress
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import kotlin.system.exitProcess
 
 private const val USAGE = """Usage: server [--port PORT]
 
-Receives wifipad packets over UDP and exposes them as a virtual gamepad.
+Receives wifipad packets over UDP and exposes them as a virtual gamepad. It also tells the name of
+this PC to the wifipad clients that look for servers on the network.
 
 Options:
   --port PORT   UDP port to listen on (default: 7654)
@@ -19,8 +25,8 @@ Options:
 // How often receive() wakes up to check the client timeout.
 private const val POLL_MILLIS = 50
 
-// Larger than a packet, so oversized datagrams are not truncated to a valid size.
-private const val RECEIVE_BUFFER_SIZE = 64
+// Larger than any message, so oversized datagrams are not truncated to a valid size.
+internal const val RECEIVE_BUFFER_SIZE = 64
 
 internal data class Options(val port: Int = Protocol.DEFAULT_PORT, val help: Boolean = false)
 
@@ -71,9 +77,10 @@ fun main(args: Array<String>) {
             fail(e.message ?: "Could not create the virtual gamepad")
         }
         gamepad.use {
-            println("Listening on UDP port ${options.port}. Virtual gamepad: ${gamepad.devnode ?: "?"}")
+            val name = hostName()
+            println("Listening on UDP port ${options.port} as \"$name\". Virtual gamepad: ${gamepad.devnode ?: "?"}")
             stopOnShutdown(socket)
-            serve(socket, gamepad)
+            serve(socket, name, update = gamepad::update)
         }
     }
     println("Stopped")
@@ -82,6 +89,13 @@ fun main(args: Array<String>) {
 internal fun fail(message: String, status: Int = 1): Nothing {
     System.err.println("Error: $message")
     exitProcess(status)
+}
+
+/** The name of this PC, or an empty one. `InetAddress.getLocalHost()` could wait for the DNS. */
+private fun hostName(): String = try {
+    File("/proc/sys/kernel/hostname").readText().trim()
+} catch (e: IOException) {
+    ""
 }
 
 /**
@@ -99,10 +113,18 @@ private fun stopOnShutdown(socket: DatagramSocket) {
     )
 }
 
-private fun serve(socket: DatagramSocket, gamepad: VirtualGamepad) {
+/**
+ * Passes the states of the engaged client to [update], and answers discovery queries with [name].
+ * Runs until the process is stopped.
+ */
+internal fun serve(
+    socket: DatagramSocket,
+    name: String,
+    session: ClientSession = ClientSession(),
+    update: (GamepadState) -> Unit,
+) {
     val buffer = ByteArray(RECEIVE_BUFFER_SIZE)
     val datagram = DatagramPacket(buffer, buffer.size)
-    val session = ClientSession()
     socket.soTimeout = POLL_MILLIS
 
     while (running) {
@@ -120,15 +142,35 @@ private fun serve(socket: DatagramSocket, gamepad: VirtualGamepad) {
         // Expire before accepting: a packet after the timeout re-engages with any seq.
         val now = System.nanoTime()
         if (session.expire(now)) {
-            gamepad.update(GamepadState.NEUTRAL)
+            update(GamepadState.NEUTRAL)
             println("Client timed out")
         }
         if (!received) continue
 
+        val sender = datagram.socketAddress
+        val nonce = Discovery.decodeQuery(buffer, datagram.length)
+        if (nonce != null) {
+            answer(socket, sender, DiscoveryReply(nonce, session.statusFor(sender), name))
+            continue
+        }
+
         val packet = Protocol.decode(buffer, datagram.length) ?: continue
         val wasIdle = session.client == null
-        val state = session.accept(datagram.socketAddress, packet, now) ?: continue
+        val state = session.accept(sender, packet, now) ?: continue
         if (wasIdle) println("Client connected: ${session.client}")
-        gamepad.update(state)
+        update(state)
+    }
+}
+
+/**
+ * A reply that cannot be sent is dropped, and whoever asked will ask again. It must not stop the
+ * server: anyone can send a query that has no answer, for example with 0 as its source port.
+ */
+private fun answer(socket: DatagramSocket, sender: SocketAddress, reply: DiscoveryReply) {
+    val bytes = Discovery.encodeReply(reply)
+    try {
+        socket.send(DatagramPacket(bytes, bytes.size, sender))
+    } catch (e: IOException) {
+        // Dropped.
     }
 }

@@ -66,6 +66,14 @@ evtest        # elegí "wifipad" en la lista: muestra los eventos crudos
 jstest-gtk    # ejes y botones en una ventana
 ```
 
+Para ver qué servidores hay en la red local, con su nombre y si están libres:
+
+```bash
+./gradlew :server:runFakeClient --args="--discover"
+```
+
+Una misma PC puede aparecer varias veces, una por cada red que comparte con la que pregunta.
+
 ## App Android
 
 Necesita Android 8.0 o más nuevo. Para instalarla, abrí el proyecto en Android Studio y corré el módulo `app`, o, con el celular conectado por USB o depuración inalámbrica:

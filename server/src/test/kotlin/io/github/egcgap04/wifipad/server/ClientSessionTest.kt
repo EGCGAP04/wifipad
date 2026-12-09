@@ -2,6 +2,7 @@ package io.github.egcgap04.wifipad.server
 
 import io.github.egcgap04.wifipad.protocol.GamepadState
 import io.github.egcgap04.wifipad.protocol.Packet
+import io.github.egcgap04.wifipad.protocol.ServerStatus
 import java.net.InetSocketAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -78,5 +79,33 @@ class ClientSessionTest {
         session.expire(now = 250 * ms)
         assertEquals(pressed, session.accept(other, packet(1u), now = 300 * ms))
         assertEquals(other, session.client)
+    }
+
+    @Test
+    fun `the status depends on who asks`() {
+        val session = ClientSession()
+        assertEquals(ServerStatus.FREE, session.statusFor(phone))
+
+        session.accept(phone, packet(1u), now = 0)
+        assertEquals(ServerStatus.YOURS, session.statusFor(phone))
+        assertEquals(ServerStatus.BUSY, session.statusFor(other))
+        val otherPort = InetSocketAddress(phone.address, phone.port + 1)
+        assertEquals(ServerStatus.BUSY, session.statusFor(otherPort), "same address, another port")
+
+        session.expire(now = 250 * ms)
+        assertEquals(ServerStatus.FREE, session.statusFor(phone))
+    }
+
+    @Test
+    fun `asking for the status does not change the session`() {
+        val session = ClientSession()
+        session.statusFor(other)
+        assertNull(session.client)
+
+        session.accept(phone, packet(5u), now = 0)
+        session.statusFor(phone)
+        session.statusFor(other)
+        assertEquals(phone, session.client)
+        assertEquals(pressed, session.accept(phone, packet(6u), now = 1))
     }
 }

@@ -3,6 +3,7 @@ package io.github.egcgap04.wifipad.server
 import io.github.egcgap04.wifipad.protocol.GamepadState
 import io.github.egcgap04.wifipad.protocol.Packet
 import io.github.egcgap04.wifipad.protocol.Protocol
+import io.github.egcgap04.wifipad.protocol.ServerStatus
 import java.net.SocketAddress
 
 /**
@@ -43,6 +44,13 @@ internal class ClientSession(private val timeoutNanos: Long = TIMEOUT_NANOS) {
         if (client == null || now - lastAcceptedAt < timeoutNanos) return false
         client = null
         return true
+    }
+
+    /** What to tell [sender] if it asks for the server. Asking does not change the session. */
+    fun statusFor(sender: SocketAddress): ServerStatus = when (client) {
+        null -> ServerStatus.FREE
+        sender -> ServerStatus.YOURS
+        else -> ServerStatus.BUSY
     }
 
     companion object {
