@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- "Searching…" is as tall as one PC, so the form does not jump when the first one shows up. -->
+    <dimen name="server_height">64dp</dimen>
+</resources>
