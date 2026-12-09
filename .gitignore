@@ -18,6 +18,8 @@ captures/
 .idea/
 *.iml
 .vscode/
+# Salida de la extensión de Java/Gradle de VS Code
+bin/
 
 # SO
 .DS_Store
