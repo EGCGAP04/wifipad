@@ -31,6 +31,13 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
 
     private var tracker: TouchTracker? = null
 
+    /** The pieces that the user changed; see [GamepadLayout]. */
+    var placements: Map<Piece, Placement> = emptyMap()
+        set(value) {
+            field = value
+            if (width > 0) layOutControls(width, height)
+        }
+
     /** A message in the middle of the screen, where it does not cover the controls; null for none. */
     var notice: CharSequence? = null
         set(value) {
@@ -57,13 +64,16 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private val dpadOutline = Path()
     private var noticeLines: StaticLayout? = null
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = layOutControls(w, h)
+
+    private fun layOutControls(w: Int, h: Int) {
         // Fingers on the old layout do not match the new one: start over.
-        val layout = GamepadLayout(w.toFloat(), h.toFloat())
+        val layout = GamepadLayout(w.toFloat(), h.toFloat(), placements)
         tracker = TouchTracker(layout)
         buildCross(layout.dpad)
         layOutNotice()
         publish()
+        invalidate()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -101,13 +111,13 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     }
 
     private fun layOutNotice() {
-        val area = tracker?.layout?.notice
+        val layout = tracker?.layout
         val notice = notice
-        noticeLines = if (area == null || notice == null) {
+        noticeLines = if (layout == null || notice == null) {
             null
         } else {
-            noticeText.textSize = area.textSize
-            val width = (area.right - area.left).toInt()
+            noticeText.textSize = layout.noticeTextSize
+            val width = (layout.center.right - layout.center.left).toInt()
             StaticLayout.Builder.obtain(notice, 0, notice.length, noticeText, width)
                 .setAlignment(Layout.Alignment.ALIGN_CENTER)
                 .build()
@@ -128,11 +138,11 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             val pressed = (if (trigger.isLeft) state.lt else state.rt) > 0
             drawRound(canvas, trigger, trigger.label, NEUTRAL_COLOR, pressed)
         }
-        noticeLines?.let { drawNotice(canvas, layout.notice, it) }
+        noticeLines?.let { drawNotice(canvas, layout.center, it) }
     }
 
     /** Centered in its area. */
-    private fun drawNotice(canvas: Canvas, area: Notice, lines: StaticLayout) {
+    private fun drawNotice(canvas: Canvas, area: Area, lines: StaticLayout) {
         canvas.save()
         canvas.translate(area.left, (area.top + area.bottom - lines.height) / 2)
         lines.draw(canvas)
