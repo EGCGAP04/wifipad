@@ -1,11 +1,14 @@
 package io.github.egcgap04.wifipad.app
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -15,22 +18,41 @@ import kotlinx.coroutines.launch
 
 /**
  * The gamepad screen: sends the state while it is in the foreground, and tells if the PC is not
- * getting it.
+ * getting it. It is also where the controls are moved; meanwhile, it keeps sending a neutral state.
  */
 class GamepadActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var sender: UdpSender
     private var sending: Job? = null
 
+    private lateinit var gamepad: GamepadView
+    private lateinit var editButton: View
+    private lateinit var editorPanel: View
+
+    /** What the back gesture does while editing, since Android 13; lazy because older versions lack the class. */
+    @get:SuppressLint("NewApi")
+    private val stopEditing by lazy {
+        OnBackInvokedCallback { setEditing(false) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val view = GamepadView(this)
-        view.placements = LayoutStore(this).load()
-        // Only while the view is on screen: the screen can turn off again once the gamepad is left.
-        view.keepScreenOn = true
-        setContentView(view)
+        setContentView(R.layout.activity_gamepad)
+        val layoutStore = LayoutStore(this)
+        gamepad = findViewById(R.id.gamepad)
+        gamepad.placements = layoutStore.load()
+        editorPanel = findViewById(R.id.editor)
+        editButton = findViewById(R.id.edit)
+        editButton.setOnClickListener { setEditing(true) }
+        findViewById<View>(R.id.cancel).setOnClickListener { setEditing(false) }
+        findViewById<View>(R.id.done).setOnClickListener {
+            val placements = gamepad.placements
+            layoutStore.save(placements)
+            setEditing(false)
+            gamepad.placements = placements
+        }
         val settings = ConnectionStore(this).load()
-        sender = UdpSender(settings.host, settings.port, view.state)
+        sender = UdpSender(settings.host, settings.port, gamepad.state)
         scope.launch {
             sender.problem.collect { problem ->
                 val notice = when (problem) {
@@ -38,7 +60,7 @@ class GamepadActivity : Activity() {
                     ConnectionProblem.NO_ANSWER -> getString(R.string.notice_no_answer)
                     ConnectionProblem.BUSY -> getString(R.string.notice_busy)
                 }
-                runOnUiThread { view.notice = notice }
+                runOnUiThread { gamepad.notice = notice }
             }
         }
     }
@@ -62,6 +84,31 @@ class GamepadActivity : Activity() {
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
+    }
+
+    /** Opens or closes the editor. Closing it discards the changes. */
+    private fun setEditing(editing: Boolean) {
+        if (editing == gamepad.isEditing) return
+        gamepad.isEditing = editing
+        // It stays visible, so it is clear why no control can go there.
+        editButton.isEnabled = !editing
+        editButton.alpha = if (editing) 0.4f else 1f
+        editorPanel.visibility = if (editing) View.VISIBLE else View.GONE
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (editing) {
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, stopEditing)
+            } else {
+                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(stopEditing)
+            }
+        }
+    }
+
+    /** Only called before Android 13; since then, see [stopEditing]. */
+    @SuppressLint("GestureBackNavigation")
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        @Suppress("DEPRECATION")
+        if (gamepad.isEditing) setEditing(false) else super.onBackPressed()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

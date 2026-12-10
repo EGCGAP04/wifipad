@@ -2,6 +2,19 @@ package io.github.egcgap04.wifipad.app
 
 import io.github.egcgap04.wifipad.protocol.GamepadState
 
+/** Gets the touches on [GamepadView], by pointer ID. */
+interface TouchHandler {
+    /** A finger went down at [time], in milliseconds (`MotionEvent.getEventTime()`). */
+    fun down(pointerId: Int, x: Float, y: Float, time: Long)
+
+    fun move(pointerId: Int, x: Float, y: Float)
+
+    fun up(pointerId: Int)
+
+    /** The system took over the touches: no `up` will come. */
+    fun cancel()
+}
+
 /**
  * Multitouch by pointer ID: each finger grabs the control where it went down and keeps it until it
  * goes up, even if it slides off. Only one finger at a time can hold each stick or the D-pad.
@@ -10,7 +23,7 @@ import io.github.egcgap04.wifipad.protocol.GamepadState
  * second touch has to come within [DOUBLE_TAP_MS] of the first one. Measuring from the first touch
  * down, not up, means that quickly grabbing the stick again after moving it does not count.
  */
-class TouchTracker(val layout: GamepadLayout) {
+class TouchTracker(val layout: GamepadLayout) : TouchHandler {
     private val grabbed = HashMap<Int, Control>()
 
     /** The axes of each held stick, as (x, y). */
@@ -28,8 +41,7 @@ class TouchTracker(val layout: GamepadLayout) {
     var state = GamepadState.NEUTRAL
         private set
 
-    /** A finger went down at [time], in milliseconds (`MotionEvent.getEventTime()`). */
-    fun down(pointerId: Int, x: Float, y: Float, time: Long) {
+    override fun down(pointerId: Int, x: Float, y: Float, time: Long) {
         val control = layout.controlAt(x, y) ?: return
         when (control) {
             is Stick -> {
@@ -53,7 +65,7 @@ class TouchTracker(val layout: GamepadLayout) {
         update()
     }
 
-    fun move(pointerId: Int, x: Float, y: Float) {
+    override fun move(pointerId: Int, x: Float, y: Float) {
         when (val control = grabbed[pointerId]) {
             is Stick -> moveStick(control, x, y)
             is DPad -> directions[control] = control.directionsAt(x, y)
@@ -62,7 +74,7 @@ class TouchTracker(val layout: GamepadLayout) {
         update()
     }
 
-    fun up(pointerId: Int) {
+    override fun up(pointerId: Int) {
         when (val control = grabbed.remove(pointerId) ?: return) {
             is Stick -> {
                 axes -= control
@@ -74,8 +86,8 @@ class TouchTracker(val layout: GamepadLayout) {
         update()
     }
 
-    /** Releases everything, as for `ACTION_CANCEL`. */
-    fun cancel() {
+    /** Releases everything. */
+    override fun cancel() {
         grabbed.clear()
         axes.clear()
         clicked.clear()

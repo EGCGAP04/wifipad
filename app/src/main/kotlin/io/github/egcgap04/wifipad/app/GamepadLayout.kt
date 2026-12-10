@@ -94,62 +94,68 @@ class Area(val left: Float, val top: Float, val right: Float, val bottom: Float)
     fun distanceTo(x: Float, y: Float) = hypot(x - x.coerceIn(left, right), y - y.coerceIn(top, bottom))
 }
 
+/** A [Piece] on screen: its center, how far it is drawn from there, in pixels, and its controls. */
+class PlacedPiece(val x: Float, val y: Float, val reach: Float, val controls: List<Control>)
+
 /**
  * Where each control goes on a screen of [width] × [height] pixels. The pieces in [placements] go where
  * the user put them, and the others in their original place.
  *
- * Every control is drawn inside the screen. [fits] tells if a piece is also clear of the others and of
- * the [center]: it always is in the original layout, and the editor only accepts changes that keep it
- * so. But a layout made on a screen with another shape may break it.
+ * Every control is drawn inside the screen. [fits] tells if a piece is also clear of the others, of the
+ * [center] and of the [editButton]: it always is in the original layout, and [LayoutEditor] only
+ * accepts changes that keep it so. But a layout made on a screen with another shape may break it.
  */
 class GamepadLayout(val width: Float, val height: Float, placements: Map<Piece, Placement> = emptyMap()) {
     // Sizes depend on `unit`, the side of the square that fits in each half of the screen, and
     // positions on the screen size. It also works in portrait, just smaller.
     private val unit = min(width / 2, height)
 
-    private val pieces: Map<Piece, List<Control>> = Piece.entries.associateWith { piece ->
+    private val pieces: Map<Piece, PlacedPiece> = Piece.entries.associateWith { piece ->
         val placement = placements[piece]
         val size = unit * (placement?.percent ?: 100) / 100
         // Even at MAX_PERCENT every piece is smaller than the screen, so these ranges are never empty.
-        val radius = size * piece.reach
-        val x = (width * (placement?.x ?: piece.x)).coerceIn(radius, width - radius)
-        val y = (height * (placement?.y ?: piece.y)).coerceIn(radius, height - radius)
-        when (piece) {
-            Piece.LEFT_STICK -> listOf(Stick(x, y, radius, GamepadState.L3))
-            Piece.RIGHT_STICK -> listOf(Stick(x, y, radius, GamepadState.R3))
-            Piece.DPAD -> listOf(DPad(x, y, radius))
+        val reach = size * piece.reach
+        val x = (width * (placement?.x ?: piece.x)).coerceIn(reach, width - reach)
+        val y = (height * (placement?.y ?: piece.y)).coerceIn(reach, height - reach)
+        val controls = when (piece) {
+            Piece.LEFT_STICK -> listOf(Stick(x, y, reach, GamepadState.L3))
+            Piece.RIGHT_STICK -> listOf(Stick(x, y, reach, GamepadState.R3))
+            Piece.DPAD -> listOf(DPad(x, y, reach))
             Piece.FACE_BUTTONS -> faceButtons(x, y, size)
-            Piece.LB -> listOf(Button(x, y, radius, GamepadState.LB, "LB"))
-            Piece.RB -> listOf(Button(x, y, radius, GamepadState.RB, "RB"))
-            Piece.LT -> listOf(Trigger(x, y, radius, isLeft = true, "LT"))
-            Piece.RT -> listOf(Trigger(x, y, radius, isLeft = false, "RT"))
-            Piece.BACK -> listOf(Button(x, y, radius, GamepadState.BACK, "⧉"))
-            Piece.GUIDE -> listOf(Button(x, y, radius, GamepadState.GUIDE, "⌂"))
-            Piece.START -> listOf(Button(x, y, radius, GamepadState.START, "≡"))
+            Piece.LB -> listOf(Button(x, y, reach, GamepadState.LB, "LB"))
+            Piece.RB -> listOf(Button(x, y, reach, GamepadState.RB, "RB"))
+            Piece.LT -> listOf(Trigger(x, y, reach, isLeft = true, "LT"))
+            Piece.RT -> listOf(Trigger(x, y, reach, isLeft = false, "RT"))
+            Piece.BACK -> listOf(Button(x, y, reach, GamepadState.BACK, "⧉"))
+            Piece.GUIDE -> listOf(Button(x, y, reach, GamepadState.GUIDE, "⌂"))
+            Piece.START -> listOf(Button(x, y, reach, GamepadState.START, "≡"))
         }
+        PlacedPiece(x, y, reach, controls)
     }
 
-    val leftStick = controlsOf(Piece.LEFT_STICK).single() as Stick
-    val rightStick = controlsOf(Piece.RIGHT_STICK).single() as Stick
-    val dpad = controlsOf(Piece.DPAD).single() as DPad
-    val controls: List<Control> = pieces.values.flatten()
+    val leftStick = get(Piece.LEFT_STICK).controls.single() as Stick
+    val rightStick = get(Piece.RIGHT_STICK).controls.single() as Stick
+    val dpad = get(Piece.DPAD).controls.single() as DPad
+    val controls: List<Control> = pieces.values.flatMap { it.controls }
     val sticks = listOf(leftStick, rightStick)
     val buttons = controls.filterIsInstance<Button>()
     val triggers = controls.filterIsInstance<Trigger>()
 
-    /** The space below Back, Guide and Start that controls leave free, to write a notice. */
+    /** The space below Back, Guide and Start that controls leave free: for a notice, or for the editor. */
     val center = Area(width * 0.3f, height * 0.28f, width * 0.7f, height * 0.52f)
     val noticeTextSize = unit * 0.045f
 
-    /** The controls of [piece]. */
-    fun controlsOf(piece: Piece): List<Control> = pieces.getValue(piece)
+    /** The space above Guide that controls leave free, for the button that opens the editor. */
+    val editButton = Area(width * 0.46f, 0f, width * 0.54f, height * 0.13f)
 
-    /** Whether [piece] is drawn clear of the other pieces and of the [center]. */
+    operator fun get(piece: Piece): PlacedPiece = pieces.getValue(piece)
+
+    /** Whether [piece] is drawn clear of the other pieces, of the [center] and of the [editButton]. */
     fun fits(piece: Piece): Boolean {
         val margin = unit * MARGIN
-        val others = pieces.filterKeys { it != piece }.values.flatten()
-        return controlsOf(piece).all { control ->
-            center.distanceTo(control.x, control.y) >= control.radius + margin &&
+        val others = controls - get(piece).controls.toSet()
+        return get(piece).controls.all { control ->
+            listOf(center, editButton).all { it.distanceTo(control.x, control.y) >= control.radius + margin } &&
                 others.all { control.distanceTo(it.x, it.y) >= control.radius + it.radius + margin }
         }
     }
@@ -160,6 +166,14 @@ class GamepadLayout(val width: Float, val height: Float, placements: Map<Piece, 
      */
     fun controlAt(x: Float, y: Float): Control? =
         controls.filter { it.hits(x, y) }.minByOrNull { it.distanceTo(x, y) / it.radius }
+
+    /** The piece of [controlAt], if any. The space between the face buttons also counts as theirs. */
+    fun pieceAt(x: Float, y: Float): Piece? {
+        val control = controlAt(x, y)
+        if (control != null) return Piece.entries.first { control in get(it).controls }
+        val faceButtons = get(Piece.FACE_BUTTONS)
+        return Piece.FACE_BUTTONS.takeIf { hypot(x - faceButtons.x, y - faceButtons.y) <= faceButtons.reach }
+    }
 
     /** Around ([x], [y]), in the Xbox positions: Y on top, A at the bottom, X on the left, B on the right. */
     private fun faceButtons(x: Float, y: Float, size: Float): List<Button> {
