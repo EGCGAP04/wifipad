@@ -85,9 +85,10 @@ La pregunta ocupa lo mismo que la respuesta a propósito: así el servidor nunca
 
 1. Preguntar al puerto del servidor, en la dirección de **broadcast de cada red activa**. No usar `255.255.255.255`: sale por la ruta por defecto, que puede no ser la de la red local. También se puede preguntar directo a una IP conocida.
 2. Preguntar como mucho una vez por segundo a cada dirección.
-3. Descartar en silencio mensajes con tamaño ≠ 42, `magic` incorrecto, `version` desconocida, `type` ≠ 2, `status` desconocido o `nameLength` > 32, y las respuestas con un `nonce` que no mandó.
-4. La IP del servidor es la de origen de la respuesta. Un mismo servidor puede responder más de una vez.
-5. `name` lo puede haber escrito cualquiera de la red: sacarle los caracteres de control, los de formato (por ejemplo, los que invierten el sentido del texto) y los saltos de línea antes de mostrarlo: categorías Unicode `Cc`, `Cf`, `Zl` y `Zp`. Puede quedar vacío.
+3. Con el control abierto, preguntar desde el mismo puerto con el que manda el estado: es lo que le permite al servidor contestar `1` o `2`. Recién después de los 250 ms del timeout, porque hasta entonces el servidor puede tener enganchado al puerto que el mismo cliente usó antes.
+4. Descartar en silencio mensajes con tamaño ≠ 42, `magic` incorrecto, `version` desconocida, `type` ≠ 2, `status` desconocido o `nameLength` > 32, y las respuestas con un `nonce` que no mandó.
+5. La IP del servidor es la de origen de la respuesta. Un mismo servidor puede responder más de una vez.
+6. `name` lo puede haber escrito cualquiera de la red: sacarle los caracteres de control, los de formato (por ejemplo, los que invierten el sentido del texto) y los saltos de línea antes de mostrarlo: categorías Unicode `Cc`, `Cf`, `Zl` y `Zp`. Puede quedar vacío.
 
 ## Mapeo a Linux (`uinput`)
 

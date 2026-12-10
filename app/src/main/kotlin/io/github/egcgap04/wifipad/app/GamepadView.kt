@@ -5,6 +5,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -28,6 +31,14 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
 
     private var tracker: TouchTracker? = null
 
+    /** A message in the middle of the screen, where it does not cover the controls; null for none. */
+    var notice: CharSequence? = null
+        set(value) {
+            field = value
+            layOutNotice()
+            invalidate()
+        }
+
     private val background = context.getColor(R.color.gamepad_background)
     private val density = resources.displayMetrics.density
     private val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -40,14 +51,18 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         isFakeBoldText = true
     }
 
-    /** The outline of the D-pad cross, built with the layout instead of on every frame. */
+    private val noticeText = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = NOTICE_COLOR }
+
+    /** The outline of the D-pad cross and the lines of [notice], built once instead of on every frame. */
     private val dpadOutline = Path()
+    private var noticeLines: StaticLayout? = null
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         // Fingers on the old layout do not match the new one: start over.
         val layout = GamepadLayout(w.toFloat(), h.toFloat())
         tracker = TouchTracker(layout)
         buildCross(layout.dpad)
+        layOutNotice()
         publish()
     }
 
@@ -85,6 +100,20 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         }
     }
 
+    private fun layOutNotice() {
+        val area = tracker?.layout?.notice
+        val notice = notice
+        noticeLines = if (area == null || notice == null) {
+            null
+        } else {
+            noticeText.textSize = area.textSize
+            val width = (area.right - area.left).toInt()
+            StaticLayout.Builder.obtain(notice, 0, notice.length, noticeText, width)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .build()
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(background)
         val layout = tracker?.layout ?: return
@@ -99,6 +128,15 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
             val pressed = (if (trigger.isLeft) state.lt else state.rt) > 0
             drawRound(canvas, trigger, trigger.label, NEUTRAL_COLOR, pressed)
         }
+        noticeLines?.let { drawNotice(canvas, layout.notice, it) }
+    }
+
+    /** Centered in its area. */
+    private fun drawNotice(canvas: Canvas, area: Notice, lines: StaticLayout) {
+        canvas.save()
+        canvas.translate(area.left, (area.top + area.bottom - lines.height) / 2)
+        lines.draw(canvas)
+        canvas.restore()
     }
 
     private fun drawStick(canvas: Canvas, stick: Stick, axisX: Int, axisY: Int, clicked: Boolean) {
@@ -171,6 +209,7 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     private companion object {
         val NEUTRAL_COLOR = Color.rgb(0x9e, 0x9e, 0x9e)
         val CLICKED_STICK_COLOR = Color.argb(0x60, 0x9e, 0x9e, 0x9e)
+        val NOTICE_COLOR = Color.rgb(0xff, 0xb7, 0x4d)
 
         // The corner of an arm is at (ARM_LENGTH, ARM_WIDTH / 2): √(0.95² + 0.3²) < 1, inside the circle.
         const val ARM_WIDTH = 0.6f

@@ -13,7 +13,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** The gamepad screen: sends the state while it is in the foreground. */
+/**
+ * The gamepad screen: sends the state while it is in the foreground, and tells if the PC is not
+ * getting it.
+ */
 class GamepadActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var sender: UdpSender
@@ -27,6 +30,16 @@ class GamepadActivity : Activity() {
         setContentView(view)
         val settings = ConnectionStore(this).load()
         sender = UdpSender(settings.host, settings.port, view.state)
+        scope.launch {
+            sender.problem.collect { problem ->
+                val notice = when (problem) {
+                    null -> null
+                    ConnectionProblem.NO_ANSWER -> getString(R.string.notice_no_answer)
+                    ConnectionProblem.BUSY -> getString(R.string.notice_busy)
+                }
+                runOnUiThread { view.notice = notice }
+            }
+        }
     }
 
     override fun onResume() {
@@ -56,16 +69,16 @@ class GamepadActivity : Activity() {
     }
 
     /** Immersive fullscreen: the bars come back for a moment with a swipe from the edge. */
+    @Suppress("DEPRECATION")
     private fun hideSystemBars() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
+            window.setDecorFitsSystemWindows(false) // Always so since Android 15, but not before.
             window.insetsController?.apply {
                 // Also the keyboard: if it was still opening on the previous screen, it can end up over the gamepad.
                 hide(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
                 systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }
         } else {
-            @Suppress("DEPRECATION")
             window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
                 View.SYSTEM_UI_FLAG_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or

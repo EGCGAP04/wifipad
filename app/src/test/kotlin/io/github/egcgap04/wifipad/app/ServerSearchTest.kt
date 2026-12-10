@@ -14,9 +14,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -94,7 +96,14 @@ class ServerSearchTest {
             repeat(3) { send(reply(nonce, "desk"), client) }
         }
         val elapsedMs = (System.nanoTime() - start) / 1_000_000
-        assertEquals(true, elapsedMs >= 4 * PERIOD_MS - 20, "5 queries in $elapsedMs ms")
+        assertTrue(elapsedMs >= 4 * PERIOD_MS - 20, "5 queries in $elapsedMs ms")
+    }
+
+    @Test
+    fun `the first query waits for the server to release the last client`() {
+        val start = System.nanoTime()
+        searching { receiveQuery() }
+        assertTrue(System.nanoTime() - start > 250_000_000, "the server timeout")
     }
 
     @Test
@@ -102,6 +111,16 @@ class ServerSearchTest {
         // Port 0 is not a valid destination, so this send throws.
         targets = listOf(InetSocketAddress(address.address, 0), address)
         searching { receiveQuery() }
+    }
+
+    @Test
+    fun `a socket closed by someone else only ends the search when cancelled`() = runBlocking {
+        // UdpSender closes the socket it shares, and that can be at any point of the search.
+        val closed = DatagramSocket().apply { close() }
+        val job = launch(Dispatchers.IO) { search.run(closed) }
+        delay(500)
+        assertTrue(job.isActive)
+        job.cancelAndJoin()
     }
 
     @Test
