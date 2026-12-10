@@ -2,6 +2,7 @@ package io.github.egcgap04.wifipad.app
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -13,7 +14,7 @@ class LayoutEditorTest {
     private val lb = original[Piece.LB]
 
     private fun editor(placements: Map<Piece, Placement> = emptyMap()) =
-        LayoutEditor(2400f, 1080f, placements, touchSlop = 20f)
+        LayoutEditor(GamepadLayout(2400f, 1080f, placements), touchSlop = 20f)
 
     private fun down(id: Int, x: Float, y: Float) = editor.down(id, x, y, time = 0)
 
@@ -36,7 +37,7 @@ class LayoutEditorTest {
     fun `starts with the current layout and nothing selected`() {
         val placements = mapOf(Piece.LB to Placement(0.5f, 0.8f, 120))
         val editor = editor(placements)
-        assertEquals(placements, editor.placements)
+        assertEquals(placements, editor.layout.placements)
         assertNull(editor.selected)
         assertEquals(1200f, editor.layout[Piece.LB].x)
     }
@@ -47,7 +48,7 @@ class LayoutEditorTest {
         editor.move(0, dpad.x + 50 + 19, dpad.y)
         editor.up(0)
         assertEquals(Piece.DPAD, editor.selected)
-        assertTrue(editor.placements.isEmpty())
+        assertTrue(editor.layout.placements.isEmpty())
     }
 
     @Test
@@ -56,7 +57,7 @@ class LayoutEditorTest {
         editor.up(0)
         drag(1200f to 1000f, 1200f to 800f)
         assertEquals(Piece.DPAD, editor.selected)
-        assertTrue(editor.placements.isEmpty())
+        assertTrue(editor.layout.placements.isEmpty())
     }
 
     @Test
@@ -70,8 +71,8 @@ class LayoutEditorTest {
         // Coming back close to the start moves it too.
         editor.move(0, dpad.x + 72, dpad.y - 30)
         assertAt(dpad.x + 2, dpad.y, Piece.DPAD)
-        assertEquals(setOf(Piece.DPAD), editor.placements.keys)
-        assertEquals(100, editor.placements.getValue(Piece.DPAD).percent)
+        assertEquals(setOf(Piece.DPAD), editor.layout.placements.keys)
+        assertEquals(100, editor.layout.placements.getValue(Piece.DPAD).percent)
     }
 
     @Test
@@ -82,8 +83,8 @@ class LayoutEditorTest {
         editor.move(0, 1200f, 834f)
         editor.move(0, 1200f, 804f)
         assertEquals(834f, editor.layout[Piece.LB].y, 0.01f)
-        assertEquals(120, editor.placements.getValue(Piece.LB).percent)
-        assertEquals(stick, editor.placements[Piece.LEFT_STICK])
+        assertEquals(120, editor.layout.placements.getValue(Piece.LB).percent)
+        assertEquals(stick, editor.layout.placements[Piece.LEFT_STICK])
     }
 
     @Test
@@ -103,7 +104,7 @@ class LayoutEditorTest {
     @Test
     fun `a piece stops at the edge of the screen`() {
         drag(lb.x to lb.y, lb.x to -500f)
-        assertAt(lb.x, lb.reach, Piece.LB)
+        assertAt(lb.x, lb.reach + 10.8f, Piece.LB)
     }
 
     @Test
@@ -144,6 +145,93 @@ class LayoutEditorTest {
         editor.move(0, 428f, 90f)
         assertEquals(Piece.LB, editor.selected)
         assertTrue(editor.layout.fits(Piece.LB))
+    }
+
+    private fun select(piece: Piece) {
+        down(0, editor.layout[piece].x, editor.layout[piece].y)
+        editor.up(0)
+    }
+
+    @Test
+    fun `resizes the selected piece in its place`() {
+        select(Piece.DPAD)
+        assertEquals(100, editor.percent)
+        editor.resize(10)
+        editor.resize(10)
+        assertEquals(120, editor.percent)
+        assertAt(dpad.x, dpad.y, Piece.DPAD)
+        assertEquals(dpad.radius * 1.2f, editor.layout.dpad.radius, 0.01f)
+        editor.resize(-40)
+        assertEquals(80, editor.percent)
+        assertAt(dpad.x, dpad.y, Piece.DPAD)
+        assertEquals(setOf(Piece.DPAD), editor.layout.placements.keys)
+    }
+
+    @Test
+    fun `resizes nothing until a piece is selected`() {
+        assertNull(editor.percent)
+        assertFalse(editor.canResize(10) || editor.canResize(-10))
+        editor.resize(10)
+        assertTrue(editor.layout.placements.isEmpty())
+    }
+
+    @Test
+    fun `sizes stay in range`() {
+        // RB has free space around once it is in the lower middle of the screen.
+        val editor = editor(mapOf(Piece.RB to Placement(0.5f, 0.8f, 100)))
+        editor.down(0, 1200f, 864f, time = 0)
+        editor.up(0)
+        repeat(20) { editor.resize(10) }
+        assertEquals(Placement.MAX_PERCENT, editor.percent)
+        assertFalse(editor.canResize(10))
+        repeat(20) { editor.resize(-10) }
+        assertEquals(Placement.MIN_PERCENT, editor.percent)
+        assertFalse(editor.canResize(-10))
+    }
+
+    @Test
+    fun `a piece stops growing next to another one`() {
+        select(Piece.LEFT_STICK)
+        while (editor.canResize(10)) editor.resize(10)
+        val percent = editor.percent!! // A piece is selected.
+        assertTrue(percent in 130..160, "$percent%")
+        assertTrue(Piece.entries.all { editor.layout.fits(it) })
+        val layout = editor.layout
+        editor.resize(10)
+        assertSame(layout, editor.layout)
+    }
+
+    @Test
+    fun `next to the edge, a piece grows inwards and shrinks back`() {
+        drag(lb.x to lb.y, lb.x to -500f)
+        editor.resize(30)
+        assertAt(lb.x, lb.reach * 1.3f + 10.8f, Piece.LB)
+        editor.resize(-30)
+        assertAt(lb.x, lb.reach + 10.8f, Piece.LB)
+    }
+
+    @Test
+    fun `a piece keeps its size when it moves after growing`() {
+        select(Piece.DPAD)
+        editor.resize(20)
+        drag(dpad.x to dpad.y, dpad.x + 100 to dpad.y)
+        assertEquals(120, editor.percent)
+        assertAt(dpad.x + 80, dpad.y, Piece.DPAD, tolerance = 5f)
+    }
+
+    @Test
+    fun `reset goes back to the original layout`() {
+        val editor = editor(mapOf(Piece.LB to Placement(0.5f, 0.8f, 120)))
+        editor.down(0, dpad.x, dpad.y, time = 0)
+        editor.resize(10)
+        editor.reset()
+        assertTrue(editor.layout.placements.isEmpty())
+        assertNull(editor.selected)
+        for (piece in Piece.entries) assertEquals(original[piece].x, editor.layout[piece].x)
+        // The finger that was on the D-pad does not move it anymore.
+        editor.move(0, dpad.x + 30, dpad.y)
+        editor.move(0, dpad.x + 60, dpad.y)
+        assertTrue(editor.layout.placements.isEmpty())
     }
 
     @Test

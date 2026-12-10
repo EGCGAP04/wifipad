@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- GamepadScreen sets the place and the size of the edit button and the editor. -->
 <io.github.egcgap04.wifipad.app.GamepadScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -26,7 +27,9 @@
         android:orientation="vertical"
         android:visibility="gone">
 
+        <!-- Until a control is selected; then, its size. -->
         <TextView
+            android:id="@+id/hint"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
@@ -38,6 +41,43 @@
             android:text="@string/edit_hint" />
 
         <LinearLayout
+            android:id="@+id/size_row"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/smaller"
+                style="@style/EditorButton"
+                android:autoSizeMaxTextSize="24sp"
+                android:contentDescription="@string/smaller"
+                android:text="−"
+                tools:ignore="HardcodedText" />
+
+            <TextView
+                android:id="@+id/size"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:accessibilityLiveRegion="polite"
+                android:autoSizeMaxTextSize="16sp"
+                android:autoSizeMinTextSize="10dp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center"
+                android:maxLines="1"
+                tools:ignore="NestedWeights" />
+
+            <Button
+                android:id="@+id/bigger"
+                style="@style/EditorButton"
+                android:autoSizeMaxTextSize="24sp"
+                android:contentDescription="@string/bigger"
+                android:text="+"
+                tools:ignore="HardcodedText" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
@@ -46,6 +86,11 @@
                 android:id="@+id/cancel"
                 style="@style/EditorButton"
                 android:text="@string/cancel" />
+
+            <Button
+                android:id="@+id/reset"
+                style="@style/EditorButton"
+                android:text="@string/reset" />
 
             <Button
                 android:id="@+id/done"

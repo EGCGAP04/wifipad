@@ -107,9 +107,14 @@ Los detalles de cada clase están en sus comentarios. Acá van el reparto y las 
 - La lógica va en clases puras con tests de JVM, y las `Activity` y `View` solo conectan y dibujan.
 - `ConnectActivity`: las PCs encontradas y, como alternativa, la IP y el puerto a mano. Busca mientras está visible, en el puerto del formulario. `ConnectionSettings` valida (solo IPv4, sin DNS en el hilo principal) y `ConnectionStore` guarda la última PC. `ACCESS_LOCAL_NETWORK` (ver gotchas) se pide al tocar **Buscar** o **Conectar**, no al abrir la app.
 - `ServerSearch`: el lado cliente del descubrimiento. Pregunta una vez por segundo y publica en un `StateFlow` quién contesta. `ServerList` es la parte pura: una fila por dirección, que se va a los 3,5 s sin respuesta. No hacer `connect()` del socket: la respuesta puede venir de otra IP de la PC.
-- `GamepadActivity`: el control, en landscape, pantalla completa y siempre encendida. Corre el `UdpSender` entre `onResume` y `onPause`, y muestra un aviso si la PC no responde o está ocupada.
+- `GamepadActivity`: el control, en landscape, pantalla completa y siempre encendida. Corre el `UdpSender` entre `onResume` y `onPause`, y muestra un aviso si la PC no responde o está ocupada. También abre y cierra el editor de controles; mientras tanto se sigue mandando un estado neutro, así la PC no se desconecta.
 - `UdpSender`: cada ~16 ms manda el último estado del `StateFlow`, sin encolar, y al cancelarse manda uno neutro. Cada `run()` usa un socket nuevo y empieza `seq` en 0: el servidor lo ve como un cliente nuevo. En paralelo corre un `ServerSearch` **en el mismo socket**, porque el servidor distingue a los clientes por dirección y puerto. Los errores de envío se ignoran: el próximo paquete reintenta.
-- `GamepadView`: dibuja en `Canvas` y pasa los toques a `TouchTracker`, con las posiciones de `GamepadLayout`. Multitouch por **pointer ID**: cada dedo "captura" el control donde empezó el toque hasta que lo levanta.
+- `GamepadLayout`: dónde va cada control, según la pantalla y lo que cambió el usuario. `LayoutSettings.kt` tiene las piezas que se pueden mover (`Piece`, con su lugar original), dónde quedó cada una (`Placement`) y cómo se guardan (`LayoutStore`).
+  - Las posiciones son fracciones de la pantalla y los tamaños, porcentajes del original: un layout sirve en otra resolución. En una pantalla de otra forma puede quedar algún control superpuesto.
+  - Los dibujos no se pueden tocar, pero las zonas de toque, 30 % más grandes, sí se pueden cruzar: gana el control más cercano en relación con su tamaño. Si no, casi no habría lugar para agrandar nada.
+  - Hay dos zonas sin controles: el centro, para el aviso y el editor, y el hueco sobre Guide, para el botón de editar. `GamepadScreen` pone ahí esas vistas.
+- `LayoutEditor`: mueve y agranda las piezas, y rechaza lo que no entra. Recibe los toques en lugar de `TouchTracker` mientras se edita; los dos implementan `TouchHandler`.
+- `GamepadView`: dibuja en `Canvas` y pasa los toques a `TouchTracker` o a `LayoutEditor`. Multitouch por **pointer ID**: cada dedo "captura" el control donde empezó el toque hasta que lo levanta.
   - Los botones quedan apretados aunque el dedo se salga; el D-pad, en cambio, sigue al dedo y nunca manda dos direcciones opuestas.
   - L3/R3: doble toque en el stick. Los 300 ms se cuentan desde el **primer toque**, no desde que se levantó, así volver a agarrar el stick después de moverlo no cuenta.
   - Los gatillos son digitales (0 o 255): la pantalla no mide presión.
@@ -132,6 +137,7 @@ Los detalles de cada clase están en sus comentarios. Acá van el reparto y las 
 - **Timeout**: 250 ms sin paquetes válidos → soltar todo y centrar ejes. Nunca dejar un botón trabado.
 - **Emulador de Android**: la PC host es `10.0.2.2`, no `127.0.0.1`. La búsqueda también la encuentra.
 - **Red local en Android 17**: con `targetSdk 37`, mandar paquetes a la LAN requiere el permiso `ACCESS_LOCAL_NETWORK`, que se pide en tiempo de ejecución (el sistema lo muestra como "dispositivos cercanos"). Sin él, `send` falla con `EPERM` y no llega nada, también en el emulador.
+- **Gesto de volver**: con `targetSdk` 36 o más, Android 16 ya no llama a `onBackPressed`. Sin AndroidX hacen falta los dos caminos: `OnBackInvokedCallback` desde Android 13 y `onBackPressed` antes.
 - **Firewall**: si `ufw` está activo, `sudo ufw allow 7654/udp`.
 - **Reconocimiento en juegos**: el servidor imita un control de Xbox 360 (IDs y códigos de `xpad`) para que SDL/Steam lo mapeen solo.
 
@@ -143,7 +149,7 @@ Los detalles de cada clase están en sus comentarios. Acá van el reparto y las 
 - [x] M3: `:app` MVP: campo IP/puerto, stick izquierdo, A/B/X/Y y Start, envío a 60 Hz.
 - [x] M4: layout completo (dos sticks, gatillos, D-pad, bumpers), vibración, pantalla siempre encendida.
 - [x] M5: descubrimiento automático de la PC en la red local, y aviso en el control si no responde.
-- [ ] M6: layouts configurables.
+- [x] M6: layouts configurables: mover y agrandar los controles desde la pantalla del gamepad.
 - [ ] M7: giroscopio.
 - [ ] M8: evaluar soporte para Windows (ViGEmClient vía JNA).
 
