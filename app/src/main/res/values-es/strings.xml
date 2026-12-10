@@ -17,4 +17,8 @@
     <string name="notice_busy">La PC está en uso por otro celular.</string>
     <string name="local_network_denied">wifipad necesita acceso a los dispositivos de la red local para encontrar la PC y mandarle el control. Podés permitirlo en los ajustes de la app.</string>
     <string name="open_settings">Ajustes</string>
+    <string name="edit">Editar los controles</string>
+    <string name="edit_hint">Arrastrá un control para moverlo</string>
+    <string name="cancel">Cancelar</string>
+    <string name="done">Listo</string>
 </resources>

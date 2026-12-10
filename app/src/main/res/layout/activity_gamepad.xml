@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GamepadScreen sets the place and the size of the edit button and the editor. -->
+<io.github.egcgap04.wifipad.app.GamepadScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- keepScreenOn only counts while the view is on screen: it can turn off once the gamepad is left. -->
+    <io.github.egcgap04.wifipad.app.GamepadView
+        android:id="@+id/gamepad"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:keepScreenOn="true" />
+
+    <ImageButton
+        android:id="@+id/edit"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/edit"
+        android:src="@drawable/ic_edit" />
+
+    <LinearLayout
+        android:id="@+id/editor"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:autoSizeMaxTextSize="14sp"
+            android:autoSizeMinTextSize="10dp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="@string/edit_hint" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <Button
+                android:id="@+id/cancel"
+                style="@style/EditorButton"
+                android:text="@string/cancel" />
+
+            <Button
+                android:id="@+id/done"
+                style="@style/EditorButton"
+                android:text="@string/done" />
+        </LinearLayout>
+    </LinearLayout>
+</io.github.egcgap04.wifipad.app.GamepadScreen>
