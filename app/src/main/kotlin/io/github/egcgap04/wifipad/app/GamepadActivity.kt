@@ -25,6 +25,7 @@ class GamepadActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val view = GamepadView(this)
+        view.placements = LayoutStore(this).load()
         // Only while the view is on screen: the screen can turn off again once the gamepad is left.
         view.keepScreenOn = true
         setContentView(view)

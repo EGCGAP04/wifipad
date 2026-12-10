@@ -6,6 +6,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -41,13 +42,14 @@ class GamepadLayoutTest {
     fun `the notice does not cover any control`() {
         for ((width, height) in sizes) {
             val layout = GamepadLayout(width, height)
-            val area = layout.notice
+            val area = layout.center
             assertTrue(area.left < area.right && area.top < area.bottom)
-            assertTrue(area.bottom - area.top > 4 * area.textSize, "there is room for some lines")
+            assertTrue(area.bottom - area.top > 4 * layout.noticeTextSize, "there is room for some lines")
             for (c in layout.controls) {
-                val nearestX = c.x.coerceIn(area.left, area.right)
-                val nearestY = c.y.coerceIn(area.top, area.bottom)
-                assertTrue(!c.hits(nearestX, nearestY), "${c::class.simpleName} at (${c.x}, ${c.y}) in $width x $height")
+                assertTrue(
+                    area.distanceTo(c.x, c.y) > c.hitRadius,
+                    "${c::class.simpleName} at (${c.x}, ${c.y}) in $width x $height",
+                )
             }
         }
     }
@@ -132,6 +134,95 @@ class GamepadLayoutTest {
     }
 
     @Test
+    fun `every piece fits in its original place`() {
+        for ((width, height) in sizes) {
+            val layout = GamepadLayout(width, height)
+            for (piece in Piece.entries) assertTrue(layout.fits(piece), "$piece in $width x $height")
+        }
+    }
+
+    @Test
+    fun `a placement moves and resizes its piece and no other`() {
+        val original = GamepadLayout(2400f, 1080f)
+        val layout = GamepadLayout(2400f, 1080f, mapOf(Piece.DPAD to Placement(0.4f, 0.75f, 110)))
+        assertEquals(960f, layout.dpad.x, 0.01f)
+        assertEquals(810f, layout.dpad.y, 0.01f)
+        assertEquals(original.dpad.radius * 1.1f, layout.dpad.radius, 0.01f)
+        assertTrue(layout.fits(Piece.DPAD))
+        for (piece in Piece.entries - Piece.DPAD) {
+            assertEquals(original.controlsOf(piece).map { it.circle() }, layout.controlsOf(piece).map { it.circle() }, "$piece")
+        }
+    }
+
+    @Test
+    fun `the face buttons move and grow together`() {
+        val original = GamepadLayout(2400f, 1080f).controlsOf(Piece.FACE_BUTTONS)
+        val placed = GamepadLayout(2400f, 1080f, mapOf(Piece.FACE_BUTTONS to Placement(0.8f, 0.6f, 120)))
+            .controlsOf(Piece.FACE_BUTTONS)
+        assertEquals(4, placed.size)
+        for ((old, new) in original zip placed) {
+            assertEquals(1920f + (old.x - 1992f) * 1.2f, new.x, 0.01f)
+            assertEquals(648f + (old.y - 540f) * 1.2f, new.y, 0.01f)
+            assertEquals(old.radius * 1.2f, new.radius, 0.01f)
+        }
+    }
+
+    @Test
+    fun `pieces stay inside the screen wherever they are placed`() {
+        for ((width, height) in sizes) {
+            for (piece in Piece.entries) {
+                for ((x, y) in listOf(0f to 0f, 1f to 0f, 0f to 1f, 1f to 1f)) {
+                    for (percent in listOf(Placement.MIN_PERCENT, Placement.MAX_PERCENT)) {
+                        val layout = GamepadLayout(width, height, mapOf(piece to Placement(x, y, percent)))
+                        for (c in layout.controlsOf(piece)) {
+                            assertTrue(
+                                c.x - c.radius >= -0.01f && c.x + c.radius <= width + 0.01f &&
+                                    c.y - c.radius >= -0.01f && c.y + c.radius <= height + 0.01f,
+                                "$piece at ($x, $y), $percent% in $width x $height",
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a piece does not fit over another one or over the center`() {
+        fun fits(piece: Piece, x: Float, y: Float, percent: Int = 100) =
+            GamepadLayout(2400f, 1080f, mapOf(piece to Placement(x, y, percent))).fits(piece)
+        assertTrue(fits(Piece.LB, 0.5f, 0.8f), "free space")
+        assertFalse(fits(Piece.LB, 0.17f, 0.5f), "over the left stick")
+        assertFalse(fits(Piece.LB, 0.83f, 0.35f), "over Y")
+        assertTrue(fits(Piece.LB, 0.83f, 0.5f, percent = 70), "between the face buttons")
+        assertFalse(fits(Piece.LB, 0.5f, 0.4f), "over the center")
+        assertTrue(fits(Piece.LEFT_STICK, 0.17f, 0.5f, percent = 140))
+        assertFalse(fits(Piece.LEFT_STICK, 0.17f, 0.5f, percent = 200), "too big")
+    }
+
+    @Test
+    fun `drawings cannot touch but hit areas can cross`() {
+        assertFalse(withLbBelowTheStick(gap = 5f).fits(Piece.LB))
+        val layout = withLbBelowTheStick(gap = 15f)
+        assertTrue(layout.fits(Piece.LB))
+        val stick = layout.leftStick
+        val lb = layout.controlsOf(Piece.LB).single()
+        assertTrue(stick.distanceTo(lb.x, lb.y) < stick.hitRadius + lb.hitRadius)
+    }
+
+    @Test
+    fun `where hit areas cross, the closest control for its size gets the touch`() {
+        val layout = withLbBelowTheStick(gap = 15f)
+        val stick = layout.leftStick
+        val lb = layout.controlsOf(Piece.LB).single()
+        val stickEdge = stick.y + stick.radius
+        val lbEdge = lb.y - lb.radius
+        assertTrue(lb.hits(stick.x, stickEdge) && stick.hits(stick.x, lbEdge))
+        assertSame(stick, layout.controlAt(stick.x, stickEdge))
+        assertSame(lb, layout.controlAt(stick.x, lbEdge), "although the stick comes first in the list")
+    }
+
+    @Test
     fun `stick axes follow the finger with up negative`() {
         val stick = Stick(500f, 500f, 100f, GamepadState.L3)
         assertEquals(0 to 0, stick.axes(500f, 500f))
@@ -186,6 +277,16 @@ class GamepadLayoutTest {
         }
         assertEquals(8, seen.size, "4 directions and 4 diagonals")
     }
+
+    /** LB right below the left stick, with [gap] pixels between the drawings. The least is 10.8. */
+    private fun withLbBelowTheStick(gap: Float): GamepadLayout {
+        val original = GamepadLayout(2400f, 1080f)
+        val stick = original.leftStick
+        val y = stick.y + stick.radius + gap + original.controlsOf(Piece.LB).single().radius
+        return GamepadLayout(2400f, 1080f, mapOf(Piece.LB to Placement(stick.x / 2400f, y / 1080f, 100)))
+    }
+
+    private fun Control.circle() = Triple(x, y, radius)
 
     private fun Stick.axes(x: Float, y: Float) = axisX(x, y) to axisY(x, y)
 
