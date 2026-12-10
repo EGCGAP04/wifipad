@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +45,10 @@ class GamepadActivity : Activity() {
         editorPanel = findViewById(R.id.editor)
         editButton = findViewById(R.id.edit)
         editButton.setOnClickListener { setEditing(true) }
+        gamepad.onEditorChange = ::updateEditorPanel
+        findViewById<View>(R.id.smaller).setOnClickListener { gamepad.edit { resize(-SIZE_STEP) } }
+        findViewById<View>(R.id.bigger).setOnClickListener { gamepad.edit { resize(SIZE_STEP) } }
+        findViewById<View>(R.id.reset).setOnClickListener { gamepad.edit { reset() } }
         findViewById<View>(R.id.cancel).setOnClickListener { setEditing(false) }
         findViewById<View>(R.id.done).setOnClickListener {
             val placements = gamepad.placements
@@ -103,6 +108,22 @@ class GamepadActivity : Activity() {
         }
     }
 
+    private fun updateEditorPanel() {
+        val editor = gamepad.editor ?: return
+        val percent = editor.percent
+        findViewById<View>(R.id.hint).visibility = if (percent == null) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.size_row).visibility = if (percent == null) View.GONE else View.VISIBLE
+        if (percent != null) {
+            val view = findViewById<TextView>(R.id.size)
+            val text = getString(R.string.size, percent)
+            // Screen readers announce every change, and this also runs while a control moves.
+            if (view.text.toString() != text) view.text = text
+        }
+        findViewById<View>(R.id.smaller).isEnabled = editor.canResize(-SIZE_STEP)
+        findViewById<View>(R.id.bigger).isEnabled = editor.canResize(SIZE_STEP)
+        findViewById<View>(R.id.reset).isEnabled = editor.layout.placements.isNotEmpty()
+    }
+
     /** Only called before Android 13; since then, see [stopEditing]. */
     @SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
@@ -134,5 +155,10 @@ class GamepadActivity : Activity() {
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         }
+    }
+
+    private companion object {
+        /** How much each tap changes the size of a control, as a percentage of the original. */
+        const val SIZE_STEP = 10
     }
 }
