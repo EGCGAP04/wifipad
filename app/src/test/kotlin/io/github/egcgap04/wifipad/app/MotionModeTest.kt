@@ -6,6 +6,6 @@ import kotlin.test.assertEquals
 class MotionModeTest {
     @Test
     fun `the saved names do not change`() {
-        assertEquals(listOf("OFF", "STEER"), MotionMode.entries.map { it.name })
+        assertEquals(listOf("OFF", "STEER", "AIM"), MotionMode.entries.map { it.name })
     }
 }

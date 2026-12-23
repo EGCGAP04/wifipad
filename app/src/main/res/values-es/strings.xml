@@ -14,6 +14,7 @@
     <string name="motion_title">Mover el celular</string>
     <string name="motion_off">No hace nada</string>
     <string name="motion_steer">Inclinarlo para doblar</string>
+    <string name="motion_aim">Girarlo para apuntar</string>
     <!-- One of the options above, disabled. -->
     <string name="motion_no_sensor">%s (este celular no tiene el sensor)</string>
     <string name="error_host">Escribí una dirección IPv4, como 192.168.0.10</string>

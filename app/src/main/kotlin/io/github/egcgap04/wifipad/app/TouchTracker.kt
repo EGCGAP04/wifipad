@@ -1,6 +1,7 @@
 package io.github.egcgap04.wifipad.app
 
 import io.github.egcgap04.wifipad.protocol.GamepadState
+import kotlin.math.hypot
 
 /** Gets the touches on [GamepadView], by pointer ID. */
 interface TouchHandler {
@@ -43,6 +44,14 @@ class TouchTracker(val layout: GamepadLayout) : TouchHandler {
 
     /** The X axis of the left stick while no finger holds it, for when tilting the phone moves it. */
     var steering = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            update()
+        }
+
+    /** The axes that turning the phone adds to the right stick, as (x, y). */
+    var aim = CENTER
         set(value) {
             if (field == value) return
             field = value
@@ -122,8 +131,18 @@ class TouchTracker(val layout: GamepadLayout) : TouchHandler {
         for (stick in clicked) buttons = buttons or stick.click
         for (pressed in directions.values) buttons = buttons or pressed
         val (lx, ly) = axes[layout.leftStick] ?: (steering to 0)
-        val (rx, ry) = axes[layout.rightStick] ?: CENTER
+        val (rx, ry) = sum(axes[layout.rightStick] ?: CENTER, aim)
         state = GamepadState(buttons = buttons, lx = lx, ly = ly, rx = rx, ry = ry, lt = lt, rt = rt)
+    }
+
+    /** Both added up, without leaving the unit circle. */
+    private fun sum(a: Pair<Int, Int>, b: Pair<Int, Int>): Pair<Int, Int> {
+        val x = a.first + b.first
+        val y = a.second + b.second
+        val length = hypot(x.toDouble(), y.toDouble())
+        if (length <= GamepadState.AXIS_MAX) return x to y
+        val scale = GamepadState.AXIS_MAX / length
+        return (x * scale).toInt() to (y * scale).toInt()
     }
 
     companion object {
