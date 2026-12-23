@@ -40,7 +40,7 @@ private fun hat(state: GamepadState, negative: Int, positive: Int): Int =
 
 /**
  * Calls [emit] with the evdev events (`type`, `code`, `value`) that take the device from [old] to
- * [new]: only what changed, without `SYN_REPORT`. Inline so the server loop does not allocate.
+ * [new]: only what changed, without `SYN_REPORT`. Inline, so [emit] is not one more object per packet.
  */
 internal inline fun forEachChange(
     old: GamepadState,

@@ -93,6 +93,30 @@ class ServeTest {
     }
 
     @Test
+    fun `ignores another client and old packets`() {
+        val server = startServer(session = never)
+        val phone = Client(server)
+        phone.play(pressed, seq = 5u)
+        assertEquals(pressed, nextState())
+
+        Client(server).play(GamepadState(buttons = GamepadState.B), seq = 6u)
+        phone.play(GamepadState(buttons = GamepadState.X), seq = 4u)
+        val next = GamepadState(buttons = GamepadState.Y)
+        phone.play(next, seq = 7u)
+        assertEquals(next, nextState(), "the ones in between changed nothing")
+    }
+
+    @Test
+    fun `releases everything when the client goes silent`() {
+        val phone = Client(startServer())
+        phone.play(pressed, seq = 1u)
+        assertEquals(pressed, nextState())
+        // Much less than nextState() waits: the spec says 250 ms, and nothing else wakes up the server.
+        assertEquals(GamepadState.NEUTRAL, states.poll(1, TimeUnit.SECONDS))
+        assertEquals(ServerStatus.FREE, phone.ask(1u).status)
+    }
+
+    @Test
     fun `queries do not keep the client engaged`() {
         val phone = Client(startServer())
         phone.play(pressed, seq = 1u)
