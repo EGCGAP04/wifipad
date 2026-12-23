@@ -10,7 +10,16 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
+    # A dependency goes to the first group that it matches.
     groups:
+      # Apart from the rest: CodeQL takes a while to support each new version of Kotlin.
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin.*"
+          - "org.jetbrains.kotlin:*"
+        update-types:
+          - "minor"
+          - "patch"
       gradle-minor-patch:
         update-types:
           - "minor"
