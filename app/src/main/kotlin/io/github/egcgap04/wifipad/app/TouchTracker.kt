@@ -41,6 +41,14 @@ class TouchTracker(val layout: GamepadLayout) : TouchHandler {
     var state = GamepadState.NEUTRAL
         private set
 
+    /** The X axis of the left stick while no finger holds it, for when tilting the phone moves it. */
+    var steering = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            update()
+        }
+
     override fun down(pointerId: Int, x: Float, y: Float, time: Long) {
         val control = layout.controlAt(x, y) ?: return
         when (control) {
@@ -113,7 +121,7 @@ class TouchTracker(val layout: GamepadLayout) : TouchHandler {
         }
         for (stick in clicked) buttons = buttons or stick.click
         for (pressed in directions.values) buttons = buttons or pressed
-        val (lx, ly) = axes[layout.leftStick] ?: CENTER
+        val (lx, ly) = axes[layout.leftStick] ?: (steering to 0)
         val (rx, ry) = axes[layout.rightStick] ?: CENTER
         state = GamepadState(buttons = buttons, lx = lx, ly = ly, rx = rx, ry = ry, lt = lt, rt = rt)
     }

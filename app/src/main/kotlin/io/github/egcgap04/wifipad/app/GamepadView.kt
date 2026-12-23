@@ -106,6 +106,13 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         update()
     }
 
+    /** Moves the left stick to [axis] on X, unless a finger holds it. Does nothing while editing. */
+    fun steer(axis: Int) {
+        if (isEditing) return
+        tracker?.steering = axis
+        publish()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val handler: TouchHandler = editor ?: tracker ?: return false
         when (event.actionMasked) {
