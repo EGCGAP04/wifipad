@@ -20,6 +20,8 @@
     <string name="motion_aim">Turn it to aim</string>
     <!-- One of the options above, disabled. -->
     <string name="motion_no_sensor">%s (this phone does not have the sensor)</string>
+    <!-- A percentage of the original. -->
+    <string name="sensitivity">Sensitivity: %d%%</string>
     <string name="error_host">Enter an IPv4 address, like 192.168.0.10</string>
     <string name="error_port">Enter a port between 1 and 65535</string>
     <string name="notice_no_answer">The PC is not answering.\nCheck that the server is running and that the phone is on the same network.</string>

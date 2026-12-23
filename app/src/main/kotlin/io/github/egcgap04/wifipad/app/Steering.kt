@@ -12,8 +12,12 @@ import kotlin.math.sqrt
  *
  * What counts is how much the screen leans to a side, as the angle between its horizontal axis and the
  * horizon. So it works with the phone upright or reclined, and there is nothing to calibrate.
+ *
+ * [sensitivity] is a percentage: with 200, leaning half of [FULL_DEGREES] is already full lock.
  */
-class Steering {
+class Steering(sensitivity: Int = 100) {
+    private val fullDegrees = FULL_DEGREES * 100 / sensitivity
+
     // The direction that points up, along the axes of the phone. It is smoothed before converting it to
     // the screen, so turning the screen around does not mix samples with opposite signs.
     private var upX = 0f
@@ -38,12 +42,12 @@ class Steering {
         if (length == 0f) return 0
         // Positive with the right side of the screen higher than the left one: that is steering left.
         val lean = Math.toDegrees(asin(ScreenAxes(upX, upY, rotation).x / length).toDouble()).toFloat()
-        val turn = ((abs(lean) - DEAD_ZONE_DEGREES) / (FULL_DEGREES - DEAD_ZONE_DEGREES)).coerceIn(0f, 1f)
+        val turn = ((abs(lean) - DEAD_ZONE_DEGREES) / (fullDegrees - DEAD_ZONE_DEGREES)).coerceIn(0f, 1f)
         return (-sign(lean) * turn * GamepadState.AXIS_MAX).toInt()
     }
 
     companion object {
-        /** Leaning this much or more is full lock. */
+        /** Leaning this much or more is full lock, with the original sensitivity. */
         const val FULL_DEGREES = 45f
 
         /** Leaning less than this is going straight: nobody holds a phone perfectly level. */

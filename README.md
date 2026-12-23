@@ -116,7 +116,17 @@ Con el control abierto, tocá el lápiz que está arriba en el centro. Mientras 
 
 A, B, X e Y se mueven y se agrandan juntos. El centro de la pantalla queda libre para los avisos.
 
-### 4. Si la PC no aparece
+### 4. Mover el celular
+
+En la pantalla de conexión, **Mover el celular** define qué pasa al moverlo mientras jugás:
+
+- **No hace nada**: así viene.
+- **Inclinarlo para doblar**: el celular es un volante, para los juegos de autos. Inclinarlo hacia un costado mueve el stick izquierdo hacia ese lado, lo tengas derecho o recostado. Si apoyás un dedo en ese stick, manda el dedo.
+- **Girarlo para apuntar**: girarlo hacia los costados, hacia arriba o hacia abajo mueve el stick derecho, que en la mayoría de los juegos es la cámara. Se suma a lo que hace el dedo en ese stick, y con el celular quieto no mueve nada. Necesita giroscopio: si el celular no tiene, la opción aparece deshabilitada.
+
+Cada una tiene su **sensibilidad**, de 50 % a 300 %. Con 100 %, dobla a fondo a los 45°, y el stick derecho llega al tope cuando girás a 120° por segundo. Con más, alcanza con un movimiento más chico o más lento.
+
+### 5. Si la PC no aparece
 
 1. Fijate que el servidor esté corriendo y, si usás `ufw`, que el puerto esté abierto.
 2. Escribí la IP de la PC (`hostname -I`) y tocá **Conectar**: algunas redes filtran la búsqueda, pero no el resto. El puerto es el del servidor, 7654 si no lo cambiaste, y también el que usa la búsqueda.

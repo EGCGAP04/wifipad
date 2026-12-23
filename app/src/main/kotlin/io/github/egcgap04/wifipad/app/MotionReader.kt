@@ -6,16 +6,20 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 
-/** Reads the sensor of [mode], if it uses one and the phone has it, and moves the sticks of [gamepad]. */
-class MotionReader(context: Context, private val mode: MotionMode, private val gamepad: GamepadView) :
-    SensorEventListener {
-
+/**
+ * Reads the sensor that the [MotionMode] in [MotionStore] needs, if it needs one and the phone has it,
+ * and moves the sticks of [gamepad].
+ */
+class MotionReader(context: Context, private val gamepad: GamepadView) : SensorEventListener {
     private val manager = context.getSystemService(SensorManager::class.java)
+    private val mode = MotionStore(context).mode
+    private val sensitivity = MotionStore(context).sensitivityOf(mode)
     private val sensor = mode.sensorOf(manager)
-    private var steering = Steering()
+    private var steering = Steering(sensitivity)
+    private val gyroAim = GyroAim(sensitivity)
 
     fun start() {
-        steering = Steering()
+        steering = Steering(sensitivity) // It keeps the last samples, and they are old by now.
         // The events come on the main thread, like the touches.
         if (sensor != null) manager.registerListener(this, sensor, PERIOD_US)
     }
@@ -33,7 +37,7 @@ class MotionReader(context: Context, private val mode: MotionMode, private val g
         when (mode) {
             MotionMode.OFF -> Unit
             MotionMode.STEER -> gamepad.steer(steering.update(x, y, z, rotation, event.timestamp))
-            MotionMode.AIM -> gamepad.aim(GyroAim.axes(x, y, rotation))
+            MotionMode.AIM -> gamepad.aim(gyroAim.axes(x, y, rotation))
         }
     }
 

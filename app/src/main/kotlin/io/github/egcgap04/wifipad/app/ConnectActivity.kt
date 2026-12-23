@@ -5,7 +5,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,7 +17,6 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
-import android.widget.RadioGroup
 import android.widget.TextView
 import io.github.egcgap04.wifipad.protocol.ServerStatus
 import java.net.DatagramSocket
@@ -70,31 +68,7 @@ class ConnectActivity : Activity() {
         }
         findViewById<Button>(R.id.connect).setOnClickListener { connectToForm() }
         searchButton.setOnClickListener { requestLocalNetworkAccess(REQUEST_TO_SEARCH) }
-        setUpMotion()
-    }
-
-    /** Shows the saved [MotionMode] and saves the one that the user picks. */
-    private fun setUpMotion() {
-        val store = MotionStore(this)
-        val sensors = getSystemService(SensorManager::class.java)
-        val buttons = mapOf(
-            MotionMode.OFF to R.id.motion_off,
-            MotionMode.STEER to R.id.motion_steer,
-            MotionMode.AIM to R.id.motion_aim,
-        )
-        for ((mode, id) in buttons) {
-            if (mode == MotionMode.OFF || mode.sensorOf(sensors) != null) continue
-            val button = findViewById<Button>(id)
-            button.isEnabled = false
-            button.text = getString(R.string.motion_no_sensor, button.text)
-        }
-        // The saved mode may need a sensor that is not there: backups can come from another phone.
-        val saved = store.load().takeIf { findViewById<View>(buttons.getValue(it)).isEnabled } ?: MotionMode.OFF
-        val group = findViewById<RadioGroup>(R.id.motion)
-        group.check(buttons.getValue(saved))
-        group.setOnCheckedChangeListener { _, id ->
-            buttons.entries.find { it.value == id }?.let { store.save(it.key) }
-        }
+        MotionForm(this)
     }
 
     override fun onStart() {

@@ -115,6 +115,16 @@ class SteeringTest {
         for (time in listOf(SAMPLE_NS, 0)) assertTrue(abs(steering.update(held(-20.0), time = time)) <= AXIS_MAX)
     }
 
+    @Test
+    fun `the sensitivity changes how much is full lock`() {
+        for ((sensitivity, full) in listOf(50 to 90.0, 100 to 45.0, 200 to 22.5, 300 to 15.0)) {
+            val steering = { angle: Double -> Steering(sensitivity).update(held(angle)) }
+            assertTrue(steering(full) >= AXIS_MAX - 100, "$sensitivity%: ${steering(full)}")
+            assertTrue(steering(full * 0.9) < AXIS_MAX * 0.93, "$sensitivity%")
+            assertEquals(0, steering(2.9), "$sensitivity%: almost level")
+        }
+    }
+
     private companion object {
         const val G = 9.81
         const val SAMPLE_NS = 16_000_000L

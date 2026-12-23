@@ -106,9 +106,14 @@ Los detalles de cada clase están en sus comentarios. Acá van el reparto y las 
 - Sin AndroidX: `Activity` y vistas del framework, más `kotlinx-coroutines`. Kotlin lo compila el soporte integrado de AGP 9 (no hay plugin `kotlin-android`), por eso los tests usan `kotlin-test-junit` explícito. No hay `Dispatchers.Main` (sería otra dependencia): para tocar las vistas desde una corrutina, `runOnUiThread`.
 - La lógica va en clases puras con tests de JVM, y las `Activity` y `View` solo conectan y dibujan.
 - `ConnectActivity`: las PCs encontradas y, como alternativa, la IP y el puerto a mano. Busca mientras está visible, en el puerto del formulario. `ConnectionSettings` valida (solo IPv4, sin DNS en el hilo principal) y `ConnectionStore` guarda la última PC. `ACCESS_LOCAL_NETWORK` (ver gotchas) se pide al tocar **Buscar** o **Conectar**, no al abrir la app.
+- `MotionForm`: la parte de la pantalla de conexión que elige qué hace mover el celular y con qué sensibilidad. `MotionSettings.kt` tiene los modos (`MotionMode`, con el sensor que usa cada uno) y cómo se guardan (`MotionStore`). Un modo sin su sensor aparece deshabilitado.
 - `ServerSearch`: el lado cliente del descubrimiento. Pregunta una vez por segundo y publica en un `StateFlow` quién contesta. `ServerList` es la parte pura: una fila por dirección, que se va a los 3,5 s sin respuesta. No hacer `connect()` del socket: la respuesta puede venir de otra IP de la PC.
 - `GamepadActivity`: el control, en landscape, pantalla completa y siempre encendida. Corre el `UdpSender` entre `onResume` y `onPause`, y muestra un aviso si la PC no responde o está ocupada. También abre y cierra el editor de controles; mientras tanto se sigue mandando un estado neutro, así la PC no se desconecta. Al girar no se recrea (`configChanges`): si se salía justo en ese momento, la pantalla de conexión podía quedar unos segundos sin responder.
 - `UdpSender`: cada ~16 ms manda el último estado del `StateFlow`, sin encolar, y al cancelarse manda uno neutro. Cada `run()` usa un socket nuevo y empieza `seq` en 0: el servidor lo ve como un cliente nuevo. En paralelo corre un `ServerSearch` **en el mismo socket**, porque el servidor distingue a los clientes por dirección y puerto. Los errores de envío se ignoran: el próximo paquete reintenta.
+- `MotionReader`: lee el sensor del modo elegido entre `onResume` y `onPause`, y le pasa el resultado a `GamepadView`. Las cuentas están en clases puras:
+  - `Steering` (acelerómetro → X del stick izquierdo): mide el ángulo de la pantalla con el horizonte, así que no hay que calibrar. No usa `TYPE_GRAVITY`, porque en muchos celulares depende del giroscopio.
+  - `GyroAim` (giroscopio → stick derecho): la velocidad de giro es cuánto se mueve el stick, no la posición, así que el error no se acumula. Arranca en el 20 % del recorrido, para saltear la zona muerta de los juegos.
+  - `TouchTracker` lo junta con los dedos: al doblar gana el dedo; al apuntar se suman, sin salir del círculo.
 - `GamepadLayout`: dónde va cada control, según la pantalla y lo que cambió el usuario. `LayoutSettings.kt` tiene las piezas que se pueden mover (`Piece`, con su lugar original), dónde quedó cada una (`Placement`) y cómo se guardan (`LayoutStore`).
   - Las posiciones son fracciones de la pantalla y los tamaños, porcentajes del original: un layout sirve en otra resolución. En una pantalla de otra forma puede quedar algún control superpuesto.
   - Los dibujos no se pueden tocar, pero las zonas de toque, 30 % más grandes, sí se pueden cruzar: gana el control más cercano en relación con su tamaño. Si no, casi no habría lugar para agrandar nada.
@@ -136,6 +141,8 @@ Los detalles de cada clase están en sus comentarios. Acá van el reparto y las 
 - **`ByteBuffer` en `:protocol`**: usar solo los accesos absolutos (`getInt(index)`, `put(index, b)`). Los métodos de `Buffer` (`position`, `flip`, `limit`...) compilados con JDK 9+ apuntan a sobrecargas que las versiones viejas de Android pueden no tener.
 - **Timeout**: 250 ms sin paquetes válidos → soltar todo y centrar ejes. Nunca dejar un botón trabado.
 - **Emulador de Android**: la PC host es `10.0.2.2`, no `127.0.0.1`. La búsqueda también la encuentra.
+- **Sensores en el emulador**: se simulan con `adb emu sensor set acceleration x:y:z` y `adb emu sensor set gyroscope x:y:z`, en los ejes del celular.
+- **Ejes de los sensores**: son los del celular en vertical y no giran con la pantalla; los convierte `ScreenAxes`. La rotación se lee en cada muestra, porque pasar de un lado largo al otro no le avisa a la `Activity`.
 - **Red local en Android 17**: con `targetSdk 37`, mandar paquetes a la LAN requiere el permiso `ACCESS_LOCAL_NETWORK`, que se pide en tiempo de ejecución (el sistema lo muestra como "dispositivos cercanos"). Sin él, `send` falla con `EPERM` y no llega nada, también en el emulador.
 - **Gesto de volver**: con `targetSdk` 36 o más, Android 16 ya no llama a `onBackPressed`. Sin AndroidX hacen falta los dos caminos: `OnBackInvokedCallback` desde Android 13 y `onBackPressed` antes.
 - **Firewall**: si `ufw` está activo, `sudo ufw allow 7654/udp`.
@@ -150,7 +157,7 @@ Los detalles de cada clase están en sus comentarios. Acá van el reparto y las 
 - [x] M4: layout completo (dos sticks, gatillos, D-pad, bumpers), vibración, pantalla siempre encendida.
 - [x] M5: descubrimiento automático de la PC en la red local, y aviso en el control si no responde.
 - [x] M6: layouts configurables: mover y agrandar los controles desde la pantalla del gamepad.
-- [ ] M7: giroscopio.
+- [x] M7: sensores de movimiento: inclinar el celular para doblar y girarlo para apuntar, con una sensibilidad para cada uno.
 - [ ] M8: evaluar soporte para Windows (ViGEmClient vía JNA).
 
 Al terminar un hito, marcarlo acá (en el último PR del hito) y actualizar el README si cambió cómo se usa. Enzo cierra la milestone en GitHub.

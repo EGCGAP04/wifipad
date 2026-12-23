@@ -57,7 +57,7 @@ class GamepadActivity : Activity() {
             setEditing(false)
             gamepad.placements = placements
         }
-        motion = MotionReader(this, MotionStore(this).load(), gamepad)
+        motion = MotionReader(this, gamepad)
         val settings = ConnectionStore(this).load()
         sender = UdpSender(settings.host, settings.port, gamepad.state)
         scope.launch {
