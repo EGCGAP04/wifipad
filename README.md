@@ -92,7 +92,7 @@ La pantalla no se apaga mientras el control está abierto. Si salís de la app o
 
 ### 2. Controles
 
-La distribución es la de un control de Xbox. Se pueden usar varios dedos a la vez.
+La distribución original es la de un control de Xbox, y [se puede cambiar](#3-acomodar-los-controles). Se pueden usar varios dedos a la vez.
 
 | Control | Dónde está | Cómo se usa |
 |---|---|---|
@@ -105,7 +105,18 @@ La distribución es la de un control de Xbox. Se pueden usar varios dedos a la v
 
 Al apretar un control, el celular vibra un instante si tenés activada la respuesta táctil en los ajustes del sistema.
 
-### 3. Si la PC no aparece
+### 3. Acomodar los controles
+
+Con el control abierto, tocá el lápiz que está arriba en el centro. Mientras editás, la PC recibe el control en reposo.
+
+- **Mover**: arrastrá un control. Si no entra donde está el dedo, se queda en el último lugar donde entraba.
+- **Cambiar el tamaño**: tocá un control y usá **−** y **+**, de 70 % a 200 % del original. Si **+** se apaga antes de llegar al máximo, falta lugar: alejá el control de los demás o achicá otro.
+- **Listo** guarda los cambios en el celular. **Cancelar** o el gesto de volver los descartan.
+- **Restablecer** vuelve al layout original, y también se confirma con **Listo**.
+
+A, B, X e Y se mueven y se agrandan juntos. El centro de la pantalla queda libre para los avisos.
+
+### 4. Si la PC no aparece
 
 1. Fijate que el servidor esté corriendo y, si usás `ufw`, que el puerto esté abierto.
 2. Escribí la IP de la PC (`hostname -I`) y tocá **Conectar**: algunas redes filtran la búsqueda, pero no el resto. El puerto es el del servidor, 7654 si no lo cambiaste, y también el que usa la búsqueda.

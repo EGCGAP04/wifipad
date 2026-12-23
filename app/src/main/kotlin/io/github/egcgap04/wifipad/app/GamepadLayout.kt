@@ -105,18 +105,26 @@ class PlacedPiece(val x: Float, val y: Float, val reach: Float, val controls: Li
  * [center] and of the [editButton]: it always is in the original layout, and [LayoutEditor] only
  * accepts changes that keep it so. But a layout made on a screen with another shape may break it.
  */
-class GamepadLayout(val width: Float, val height: Float, placements: Map<Piece, Placement> = emptyMap()) {
+class GamepadLayout(
+    val width: Float,
+    val height: Float,
+    val placements: Map<Piece, Placement> = emptyMap(),
+) {
     // Sizes depend on `unit`, the side of the square that fits in each half of the screen, and
     // positions on the screen size. It also works in portrait, just smaller.
     private val unit = min(width / 2, height)
 
+    /** The least space between two drawings, and to the edge: a bit more than the width of their outlines. */
+    private val margin = unit * 0.01f
+
     private val pieces: Map<Piece, PlacedPiece> = Piece.entries.associateWith { piece ->
         val placement = placements[piece]
         val size = unit * (placement?.percent ?: 100) / 100
-        // Even at MAX_PERCENT every piece is smaller than the screen, so these ranges are never empty.
         val reach = size * piece.reach
-        val x = (width * (placement?.x ?: piece.x)).coerceIn(reach, width - reach)
-        val y = (height * (placement?.y ?: piece.y)).coerceIn(reach, height - reach)
+        // Even at MAX_PERCENT every piece is smaller than the screen, so these ranges are never empty.
+        val edge = reach + margin
+        val x = (width * (placement?.x ?: piece.x)).coerceIn(edge, width - edge)
+        val y = (height * (placement?.y ?: piece.y)).coerceIn(edge, height - edge)
         val controls = when (piece) {
             Piece.LEFT_STICK -> listOf(Stick(x, y, reach, GamepadState.L3))
             Piece.RIGHT_STICK -> listOf(Stick(x, y, reach, GamepadState.R3))
@@ -152,7 +160,6 @@ class GamepadLayout(val width: Float, val height: Float, placements: Map<Piece, 
 
     /** Whether [piece] is drawn clear of the other pieces, of the [center] and of the [editButton]. */
     fun fits(piece: Piece): Boolean {
-        val margin = unit * MARGIN
         val others = controls - get(piece).controls.toSet()
         return get(piece).controls.all { control ->
             listOf(center, editButton).all { it.distanceTo(control.x, control.y) >= control.radius + margin } &&
@@ -185,10 +192,5 @@ class GamepadLayout(val width: Float, val height: Float, placements: Map<Piece, 
             Button(x - gap, y, radius, GamepadState.X, "X"),
             Button(x + gap, y, radius, GamepadState.B, "B"),
         )
-    }
-
-    private companion object {
-        /** The least space between two drawings, in units: a bit more than the width of their outlines. */
-        const val MARGIN = 0.01f
     }
 }

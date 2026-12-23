@@ -32,14 +32,20 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
     val state: StateFlow<GamepadState> = mutableState.asStateFlow()
 
     private var tracker: TouchTracker? = null
-    private var editor: LayoutEditor? = null
+
+    /** Moves the controls; null while not editing. To use it from outside the view, call [edit]. */
+    var editor: LayoutEditor? = null
+        private set
+
+    /** Called after every touch or [edit] that may have changed the [editor]. */
+    var onEditorChange: () -> Unit = {}
 
     /** The layout on screen; null until the view has a size. */
     private val layout: GamepadLayout? get() = editor?.layout ?: tracker?.layout
 
     /** The pieces that the user changed; see [GamepadLayout]. While editing, with the changes so far. */
     var placements: Map<Piece, Placement> = emptyMap()
-        get() = editor?.placements ?: field
+        get() = editor?.layout?.placements ?: field
         set(value) {
             field = value
             layOutControls(width, height)
@@ -86,15 +92,17 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
 
     private fun layOutControls(w: Int, h: Int) {
         if (w == 0 || h == 0) return
-        val width = w.toFloat()
-        val height = h.toFloat()
+        val layout = GamepadLayout(w.toFloat(), h.toFloat(), placements)
         // Fingers on the old layout do not match the new one: start over.
-        if (isEditing) {
-            val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
-            editor = LayoutEditor(width, height, placements, touchSlop)
-        }
-        tracker = TouchTracker(GamepadLayout(width, height, placements))
+        if (isEditing) editor = LayoutEditor(layout, ViewConfiguration.get(context).scaledTouchSlop.toFloat())
+        tracker = TouchTracker(layout)
         layOutNotice()
+        update()
+    }
+
+    /** Makes a [change] with the [editor], if editing. */
+    fun edit(change: LayoutEditor.() -> Unit) {
+        editor?.change()
         update()
     }
 
@@ -126,6 +134,7 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         layout?.let { buildCross(it.dpad) }
         publish()
         invalidate()
+        if (isEditing) onEditorChange()
     }
 
     private fun publish() {
