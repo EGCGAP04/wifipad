@@ -53,6 +53,18 @@ Check 'XInput sees the pad' ($null -ne $pad) "slot $pad, $ms ms"
 if ($null -ne $pad) {
     $names = 'A B X Y LB RB Back Start Guide L3 R3 Up Down Left Right' -split ' '
     $bits = 0x1000, 0x2000, 0x4000, 0x8000, 0x100, 0x200, 0x20, 0x10, 0x400, 0x40, 0x80, 1, 2, 4, 8
+    # The very first state, held: is it late or lost? Only changes are sent to VIIPER.
+    foreach ($try in 1..3) {
+        $time = [Diagnostics.Stopwatch]::StartNew(); $seen = $null
+        while ($null -eq $seen -and $time.ElapsedMilliseconds -lt 3000) {
+            [Pad]::Send(1, 0, 0, 0, 0, 0, 0, 20)
+            if ([Pad]::Read($pad) -like '1000*') { $seen = $time.ElapsedMilliseconds }
+        }
+        Check "A held, try $try" ($null -ne $seen) "$seen ms"
+        [Pad]::Send(0, 0, 0, 0, 0, 0, 0, 200)
+        Check "A released, try $try" ([Pad]::Read($pad) -like '0000*') ([Pad]::Read($pad))
+    }
+    Get-Content $log | Select-Object -Skip 1 | ForEach-Object { Write-Host "     server: $_" }
     for ($i = 0; $i -lt 15; $i++) {
         [Pad]::Send((1 -shl $i), 0, 0, 0, 0, 0, 0, 120)
         $read = [Pad]::Read($pad)
