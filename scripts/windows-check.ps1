@@ -1,5 +1,5 @@
 # Checks on Windows that a game would see the gamepad: sends packets like the phone and reads the pad with XInput.
-# VIIPER has to be running, and the server installed with: gradlew :server:installDist
+# VIIPER has to be running, the server installed with "gradlew :server:installDist", and not running: this starts it.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $script:fails = 0

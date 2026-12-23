@@ -77,8 +77,25 @@ jobs:
         run: |
           $out = & server\build\install\server\bin\server.bat 2>&1 | Out-String
           $out; if ($out -notmatch 'VIIPER') { throw 'unexpected message' } else { exit 0 }
+      - name: Commands of the guide
+        shell: powershell
+        run: |
+          mkdir $HOME\wifipad-prueba | Out-Null; cd $HOME\wifipad-prueba
+          curl.exe -L -o wifipad.zip https://github.com/EGCGAP04/wifipad/archive/refs/heads/feat/viiper-prototype.zip
+          tar -xf wifipad.zip
+          curl.exe -L -o viiper.exe https://github.com/Alia5/VIIPER/releases/download/v0.10.1/${{ matrix.viiper }}
+          (Get-FileHash viiper.exe).Hash
+          cd wifipad-feat-viiper-prototype; dir | Format-Table Name
+          .\gradlew.bat :server:installDist
+          "PowerShell $($PSVersionTable.PSVersion)"
+          if (Get-Command winget -ErrorAction SilentlyContinue) {
+            foreach ($id in 'EclipseAdoptium.Temurin.25.JDK', 'vadimgrn.usbip-win2') { winget show --id $id -e --accept-source-agreements | Select-String 'Found|^Version' }
+          } else { 'no winget here' }
+          exit 0
       - name: Check the gamepad
         timeout-minutes: 4
+        # The PowerShell that comes with Windows, not version 7.
+        shell: powershell
         run: |
           Start-Process C:\wifipad-tools\viiper.exe 'server --api.addr=127.0.0.1:3242 --usb.addr=127.0.0.1:3241 --no-tray --update-notify=none --log.level=debug --log.file=C:\wifipad-tools\viiper.log'
           Start-Sleep 3
