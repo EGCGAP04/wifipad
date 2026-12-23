@@ -39,7 +39,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir C:\tools | Out-Null; cd C:\tools
+          mkdir C:\wifipad-tools | Out-Null; cd C:\wifipad-tools
           gh release download v0.10.1 -R Alia5/VIIPER -p viiper-windows-amd64.exe
           gh release download v.0.9.8.1 -R vadimgrn/usbip-win2 -p USBip-0.9.8.1-x64.exe
           $expected = @{
@@ -52,11 +52,11 @@ jobs:
         timeout-minutes: 5
         run: |
           $before = (Get-ChildItem Cert:\LocalMachine\Root).Thumbprint
-          $p = Start-Process C:\tools\USBip-0.9.8.1-x64.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=C:\tools\usbip.log' -PassThru -Wait
+          $p = Start-Process C:\wifipad-tools\USBip-0.9.8.1-x64.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=C:\wifipad-tools\usbip.log' -PassThru -Wait
           "exit code: $($p.ExitCode)"
           "new trusted root certificates: $((Get-ChildItem Cert:\LocalMachine\Root | Where-Object Thumbprint -notin $before).Subject)"
           Get-PnpDevice -PresentOnly | Where-Object FriendlyName -match 'usbip|USB/IP' | Format-Table Status, Class, FriendlyName
-          Get-Content C:\tools\usbip.log -Tail 15
+          Get-Content C:\wifipad-tools\usbip.log -Tail 15
       - name: Check the message without VIIPER
         run: |
           $out = & server\build\install\server\bin\server.bat 2>&1 | Out-String
@@ -64,8 +64,8 @@ jobs:
       - name: Check the gamepad
         timeout-minutes: 4
         run: |
-          Start-Process C:\tools\viiper-windows-amd64.exe 'server --api.addr=127.0.0.1:3242 --usb.addr=127.0.0.1:3241 --no-tray --update-notify=none --log.level=debug --log.file=C:\tools\viiper.log'
+          Start-Process C:\wifipad-tools\viiper-windows-amd64.exe 'server --api.addr=127.0.0.1:3242 --usb.addr=127.0.0.1:3241 --no-tray --update-notify=none --log.level=debug --log.file=C:\wifipad-tools\viiper.log'
           Start-Sleep 3
           .\scripts\windows-check.ps1
       - if: always()
-        run: if (Test-Path C:\tools\viiper.log) { Get-Content C:\tools\viiper.log -Tail 40 }
+        run: if (Test-Path C:\wifipad-tools\viiper.log) { Get-Content C:\wifipad-tools\viiper.log -Tail 40 }
