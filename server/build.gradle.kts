@@ -5,7 +5,7 @@ plugins {
 
 kotlin {
     // Runs only on the PC, so it can use the same JDK as Gradle.
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
 
 dependencies {
@@ -14,10 +14,12 @@ dependencies {
     testImplementation(libs.kotlin.test)
 }
 
+// JNA loads native code through JNI, which JDK 24+ warns about unless it is enabled.
+val nativeAccess = "--enable-native-access=ALL-UNNAMED"
+
 application {
     mainClass = "io.github.egcgap04.wifipad.server.MainKt"
-    // JNA loads native code through JNI, which JDK 24+ warns about unless it is enabled.
-    applicationDefaultJvmArgs = listOf("--enable-native-access=ALL-UNNAMED")
+    applicationDefaultJvmArgs = listOf(nativeAccess)
 }
 
 // Test client without a phone: ./gradlew :server:runFakeClient [--args="--help"]
@@ -30,4 +32,5 @@ tasks.register<JavaExec>("runFakeClient") {
 
 tasks.test {
     useJUnitPlatform()
+    jvmArgs(nativeAccess)
 }

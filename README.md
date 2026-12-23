@@ -23,7 +23,7 @@ docs/       Especificación del protocolo
 sudo apt install libevdev2 evtest jstest-gtk
 ```
 
-Necesitás un JDK 21 (sirve el que trae Android Studio).
+Necesitás un JDK 25: `sudo apt install openjdk-25-jdk`. También sirve el que trae Android Studio, si está actualizado.
 
 ### 2. Permisos para `/dev/uinput` (una sola vez)
 
