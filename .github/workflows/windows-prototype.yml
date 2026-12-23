@@ -16,7 +16,7 @@ jobs:
   tests:
     name: Tests on Windows
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,9 +28,23 @@ jobs:
       - run: .\gradlew.bat :protocol:test :server:test
 
   gamepad:
-    name: Gamepad on Windows
-    runs-on: windows-2025
-    timeout-minutes: 15
+    name: Gamepad on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            viiper: viiper-windows-amd64.exe
+            viiper-sha256: 813509C17016934E0ED9349C4FF03AB1AD8BA23503AA8C3A9C1B4120F4ABDD7F
+            usbip: USBip-0.9.8.1-x64.exe
+            usbip-sha256: 38CAD6D4432B52D5BB9409D9AD03B72FDFFC4ADA4CD3A48FBECA1A2752A8518A
+          - os: windows-11-arm
+            viiper: viiper-windows-arm64.exe
+            viiper-sha256: 78204FE9F78989B9192587A594B5E4E6FA37321EF43AFE4E70BC5B2BDE1011E2
+            usbip: USBip-0.9.8.1-arm64.exe
+            usbip-sha256: CAB7FF97F79275EEB5C5B8BB2EB3111FF6B6C4EEAD07D9BEC9BE5BD1E3A35800
+    timeout-minutes: 20
     steps:
       - *checkout
       - *java
@@ -40,19 +54,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir C:\wifipad-tools | Out-Null; cd C:\wifipad-tools
-          gh release download v0.10.1 -R Alia5/VIIPER -p viiper-windows-amd64.exe
-          gh release download v.0.9.8.1 -R vadimgrn/usbip-win2 -p USBip-0.9.8.1-x64.exe
-          $expected = @{
-            'viiper-windows-amd64.exe' = '813509C17016934E0ED9349C4FF03AB1AD8BA23503AA8C3A9C1B4120F4ABDD7F'
-            'USBip-0.9.8.1-x64.exe' = '38CAD6D4432B52D5BB9409D9AD03B72FDFFC4ADA4CD3A48FBECA1A2752A8518A'
-          }
-          foreach ($file in $expected.Keys) { if ((Get-FileHash $file).Hash -ne $expected[$file]) { throw "wrong checksum: $file" } }
-          Get-AuthenticodeSignature * | Format-Table Path, Status, @{ n = 'Signer'; e = { $_.SignerCertificate.Subject } } -Wrap
+          gh release download v0.10.1 -R Alia5/VIIPER -p ${{ matrix.viiper }}
+          gh release download v.0.9.8.1 -R vadimgrn/usbip-win2 -p ${{ matrix.usbip }}
+          if ((Get-FileHash ${{ matrix.viiper }}).Hash -ne '${{ matrix.viiper-sha256 }}') { throw 'wrong checksum: VIIPER' }
+          if ((Get-FileHash ${{ matrix.usbip }}).Hash -ne '${{ matrix.usbip-sha256 }}') { throw 'wrong checksum: usbip' }
+          Move-Item ${{ matrix.viiper }} viiper.exe; Move-Item ${{ matrix.usbip }} usbip-setup.exe
+          Get-AuthenticodeSignature * | Format-Table Path, Status
+          Get-ComputerInfo OsName, OsVersion, OsArchitecture | Format-List
+          Get-ChildItem C:\Windows\INF\xusb*.inf | ForEach-Object { "Xbox driver: $($_.Name)" }
       - name: Install the USB driver
         timeout-minutes: 5
         run: |
           $before = (Get-ChildItem Cert:\LocalMachine\Root).Thumbprint
-          $p = Start-Process C:\wifipad-tools\USBip-0.9.8.1-x64.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=C:\wifipad-tools\usbip.log' -PassThru -Wait
+          $p = Start-Process C:\wifipad-tools\usbip-setup.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=C:\wifipad-tools\usbip.log' -PassThru -Wait
           "exit code: $($p.ExitCode)"
           "new trusted root certificates: $((Get-ChildItem Cert:\LocalMachine\Root | Where-Object Thumbprint -notin $before).Subject)"
           Get-PnpDevice -PresentOnly | Where-Object FriendlyName -match 'usbip|USB/IP' | Format-Table Status, Class, FriendlyName
@@ -64,7 +78,7 @@ jobs:
       - name: Check the gamepad
         timeout-minutes: 4
         run: |
-          Start-Process C:\wifipad-tools\viiper-windows-amd64.exe 'server --api.addr=127.0.0.1:3242 --usb.addr=127.0.0.1:3241 --no-tray --update-notify=none --log.level=debug --log.file=C:\wifipad-tools\viiper.log'
+          Start-Process C:\wifipad-tools\viiper.exe 'server --api.addr=127.0.0.1:3242 --usb.addr=127.0.0.1:3241 --no-tray --update-notify=none --log.level=debug --log.file=C:\wifipad-tools\viiper.log'
           Start-Sleep 3
           .\scripts\windows-check.ps1
       - if: always()

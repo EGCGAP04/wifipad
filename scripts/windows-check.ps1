@@ -44,7 +44,10 @@ $server = Start-Process "$root\server\build\install\server\bin\server.bat" -Pass
 $ms = WaitFor { $null -ne (FindPad) } 30
 $pad = FindPad
 Get-Content $log, "$log.err" | ForEach-Object { Write-Host "     server: $_" }
-Get-PnpDevice -PresentOnly | Where-Object InstanceId -like '*VID_045E&PID_028E*' | ForEach-Object { Write-Host "     device: $($_.Status) $($_.Class) $($_.FriendlyName)" }
+Get-PnpDevice -PresentOnly | Where-Object InstanceId -like '*VID_045E&PID_028E*' | ForEach-Object {
+    $problem = ($_ | Get-PnpDeviceProperty -KeyName DEVPKEY_Device_ProblemCode).Data
+    Write-Host "     device: $($_.Status) $problem $($_.Class) $($_.FriendlyName) $($_.InstanceId)"
+}
 Check 'XInput sees the pad' ($null -ne $pad) "slot $pad, $ms ms"
 
 if ($null -ne $pad) {
