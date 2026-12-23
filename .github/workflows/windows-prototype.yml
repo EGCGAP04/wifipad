@@ -34,11 +34,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
-            viiper: viiper-windows-amd64.exe
-            viiper-sha256: 813509C17016934E0ED9349C4FF03AB1AD8BA23503AA8C3A9C1B4120F4ABDD7F
-            usbip: USBip-0.9.8.1-x64.exe
-            usbip-sha256: 38CAD6D4432B52D5BB9409D9AD03B72FDFFC4ADA4CD3A48FBECA1A2752A8518A
+          # Windows Server does not have the driver for the Xbox 360 controller, so it cannot be used for this.
           - os: windows-11-arm
             viiper: viiper-windows-arm64.exe
             viiper-sha256: 78204FE9F78989B9192587A594B5E4E6FA37321EF43AFE4E70BC5B2BDE1011E2
@@ -47,7 +43,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - *checkout
-      - *java
+      # Temurin does not have these versions for ARM.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: microsoft
+          java-version: |
+            17
+            25
       - run: .\gradlew.bat :server:installDist
       - name: Download VIIPER and the USB driver
         env:
