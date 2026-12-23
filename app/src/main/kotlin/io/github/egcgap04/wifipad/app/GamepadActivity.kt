@@ -27,6 +27,7 @@ class GamepadActivity : Activity() {
     private var sending: Job? = null
 
     private lateinit var gamepad: GamepadView
+    private lateinit var motion: MotionReader
     private lateinit var editButton: View
     private lateinit var editorPanel: View
 
@@ -56,6 +57,7 @@ class GamepadActivity : Activity() {
             setEditing(false)
             gamepad.placements = placements
         }
+        motion = MotionReader(this, MotionStore(this).load(), gamepad)
         val settings = ConnectionStore(this).load()
         sender = UdpSender(settings.host, settings.port, gamepad.state)
         scope.launch {
@@ -78,9 +80,11 @@ class GamepadActivity : Activity() {
             previous?.join()
             sender.run()
         }
+        motion.start()
     }
 
     override fun onPause() {
+        motion.stop()
         // The sender sends a neutral state when cancelled.
         sending?.cancel()
         super.onPause()

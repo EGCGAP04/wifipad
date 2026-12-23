@@ -14,6 +14,11 @@
     <string name="host_label">PC IP address</string>
     <string name="port_label">Port</string>
     <string name="connect">Connect</string>
+    <string name="motion_title">Moving the phone</string>
+    <string name="motion_off">Does nothing</string>
+    <string name="motion_steer">Tilt it to steer</string>
+    <!-- One of the options above, disabled. -->
+    <string name="motion_no_sensor">%s (this phone does not have the sensor)</string>
     <string name="error_host">Enter an IPv4 address, like 192.168.0.10</string>
     <string name="error_port">Enter a port between 1 and 65535</string>
     <string name="notice_no_answer">The PC is not answering.\nCheck that the server is running and that the phone is on the same network.</string>

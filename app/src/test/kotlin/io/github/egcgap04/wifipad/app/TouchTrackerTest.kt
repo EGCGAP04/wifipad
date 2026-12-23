@@ -277,4 +277,35 @@ class TouchTrackerTest {
         tracker.down(0, left.x, left.y, 100)
         assertEquals(GamepadState.NEUTRAL, tracker.state)
     }
+
+    @Test
+    fun `steering moves the left stick only`() {
+        tracker.steering = 12345
+        assertEquals(GamepadState(lx = 12345), tracker.state)
+        tracker.down(0, a)
+        tracker.down(1, right.x + right.radius * 1.1f, right.y)
+        assertEquals(GamepadState(buttons = GamepadState.A, lx = 12345, rx = GamepadState.AXIS_MAX), tracker.state)
+        tracker.steering = 0
+        assertEquals(0, tracker.state.lx)
+    }
+
+    @Test
+    fun `a finger on the left stick wins over steering`() {
+        tracker.steering = 12345
+        tracker.down(0, left)
+        assertEquals(0 to 0, tracker.state.lx to tracker.state.ly, "also in the center")
+        tracker.move(0, left.x, left.y - left.radius)
+        tracker.steering = -20000
+        assertEquals(0 to -GamepadState.AXIS_MAX, tracker.state.lx to tracker.state.ly)
+        tracker.up(0)
+        assertEquals(GamepadState(lx = -20000), tracker.state)
+    }
+
+    @Test
+    fun `cancelling the touches does not stop steering`() {
+        tracker.steering = 12345
+        tracker.down(0, left)
+        tracker.cancel()
+        assertEquals(GamepadState(lx = 12345), tracker.state)
+    }
 }

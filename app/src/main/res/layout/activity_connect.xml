@@ -102,5 +102,32 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:text="@string/connect" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/motion_title"
+            android:textAppearance="@android:style/TextAppearance.Material.Subhead" />
+
+        <RadioGroup
+            android:id="@+id/motion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <RadioButton
+                android:id="@+id/motion_off"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/motion_off" />
+
+            <RadioButton
+                android:id="@+id/motion_steer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/motion_steer" />
+        </RadioGroup>
     </LinearLayout>
 </ScrollView>
