@@ -28,11 +28,13 @@
             Android 16+ ignores the orientation on large screens; GamepadLayout also fits portrait.
             It opens in portrait and then rotates: with configChanges, GamepadView lays out again instead of
             recreating the activity. Going back in the middle of that could freeze ConnectActivity for seconds.
+            singleTop: tapping a PC twice in a row would open two gamepads, one on top of the other.
         -->
         <activity
             android:name=".GamepadActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="false"
+            android:launchMode="singleTop"
             android:screenOrientation="sensorLandscape"
             android:theme="@style/Theme.Wifipad.Gamepad"
             tools:ignore="DiscouragedApi" />

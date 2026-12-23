@@ -124,7 +124,7 @@ En la pantalla de conexión, **Mover el celular** define qué pasa al moverlo mi
 - **Inclinarlo para doblar**: el celular es un volante, para los juegos de autos. Inclinarlo hacia un costado mueve el stick izquierdo hacia ese lado, lo tengas derecho o recostado. Si apoyás un dedo en ese stick, manda el dedo.
 - **Girarlo para apuntar**: girarlo hacia los costados, hacia arriba o hacia abajo mueve el stick derecho, que en la mayoría de los juegos es la cámara. Se suma a lo que hace el dedo en ese stick, y con el celular quieto no mueve nada. Necesita giroscopio: si el celular no tiene, la opción aparece deshabilitada.
 
-Cada una tiene su **sensibilidad**, de 50 % a 300 %. Con 100 %, dobla a fondo a los 45°, y el stick derecho llega al tope cuando girás a 120° por segundo. Con más, alcanza con un movimiento más chico o más lento.
+Cada una tiene su **sensibilidad**, de 50 % a 300 %. Con 100 %, dobla a fondo a los 45°, y el stick derecho llega al tope cuando girás a 120° por segundo. Con más, alcanza con un movimiento más chico o más lento. Al doblar, cuanto más recostado tengas el celular, más hay que girarlo: si no llegás a fondo, subí la sensibilidad.
 
 ### 5. Si la PC no aparece
 

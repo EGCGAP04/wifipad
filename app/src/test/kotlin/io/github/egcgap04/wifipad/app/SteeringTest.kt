@@ -98,12 +98,15 @@ class SteeringTest {
     }
 
     @Test
-    fun `turning the phone around does not steer`() {
-        val steering = Steering()
-        steering.update(held(0.0), Surface.ROTATION_90, 0)
-        // The phone is already on its other side, and the screen follows some samples later.
-        for (i in 1..60) steering.update(held(0.0, rotation = Surface.ROTATION_270), Surface.ROTATION_90, i * SAMPLE_NS)
-        assertEquals(0, steering.update(held(0.0, rotation = Surface.ROTATION_270), Surface.ROTATION_270, 61 * SAMPLE_NS))
+    fun `turning the phone around does not mix its two sides`() {
+        for (angle in listOf(0.0, 20.0)) {
+            val steering = Steering()
+            val turned = held(angle, rotation = Surface.ROTATION_270)
+            // The phone is already on its other side, and the screen follows some samples later.
+            for (i in 0..60) steering.update(turned, Surface.ROTATION_90, i * SAMPLE_NS)
+            val first = steering.update(turned, Surface.ROTATION_270, 61 * SAMPLE_NS)
+            assertEquals(axisAt(angle, rotation = Surface.ROTATION_270), first, "$angle°: right from the first sample")
+        }
     }
 
     @Test

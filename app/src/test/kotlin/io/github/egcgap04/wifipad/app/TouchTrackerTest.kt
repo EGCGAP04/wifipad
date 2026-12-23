@@ -338,7 +338,8 @@ class TouchTrackerTest {
     fun `aiming and the finger together stay in the circle`() {
         tracker.down(0, right)
         tracker.move(0, right.x + right.radius * 2, right.y)
-        for (aim in listOf(GamepadState.AXIS_MAX to 0, 0 to GamepadState.AXIS_MAX, 23169 to -23169)) {
+        val max = GamepadState.AXIS_MAX
+        for (aim in listOf(10 to 0, 0 to 5000, max to 0, 0 to max, 23169 to -23169)) {
             tracker.aim = aim
             val (x, y) = tracker.state.rx.toDouble() to tracker.state.ry.toDouble()
             assertTrue(hypot(x, y) <= GamepadState.AXIS_MAX, "$aim: $x, $y")

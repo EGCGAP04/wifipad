@@ -15,6 +15,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,6 +91,18 @@ class UdpSenderTest {
         job.cancelAndJoin()
         assertEquals(GamepadState.NEUTRAL, drain().state)
         assertSeqFromZero()
+    }
+
+    @Test
+    fun `sends about 60 packets per second`() = runBlocking {
+        val job = launch(Dispatchers.IO) { sender().run() }
+        receive()
+        val start = System.nanoTime()
+        repeat(30) { receive() }
+        val millis = (System.nanoTime() - start) / 1_000_000
+        job.cancelAndJoin()
+        // 30 periods of 16 ms are 480 ms, but this machine may be busy.
+        assertTrue(millis in 240..1500, "$millis ms")
     }
 
     /** Keeps the receiver working until the sender reports [problem]. */

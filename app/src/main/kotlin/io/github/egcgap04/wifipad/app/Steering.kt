@@ -11,7 +11,8 @@ import kotlin.math.sqrt
  * Makes the phone a steering wheel: turns what the accelerometer measures into the X axis of a stick.
  *
  * What counts is how much the screen leans to a side, as the angle between its horizontal axis and the
- * horizon. So it works with the phone upright or reclined, and there is nothing to calibrate.
+ * horizon. So it works with the phone upright or reclined, and there is nothing to calibrate. The more
+ * reclined, though, the less it leans for the same turn of the wheel.
  *
  * [sensitivity] is a percentage: with 200, leaning half of [FULL_DEGREES] is already full lock.
  */

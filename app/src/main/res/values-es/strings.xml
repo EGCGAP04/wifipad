@@ -29,7 +29,7 @@
     <string name="edit_hint">Arrastrá un control para moverlo,\no tocalo para cambiarle el tamaño</string>
     <string name="smaller">Achicar</string>
     <string name="bigger">Agrandar</string>
-    <!-- The size of a control, as a percentage of the original. -->
+    <!-- The size of a control, or the sensitivity for screen readers, as a percentage of the original. -->
     <string name="size">%d %%</string>
     <string name="reset">Restablecer</string>
     <string name="cancel">Cancelar</string>
