@@ -10,7 +10,7 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
-    # A dependency goes to the first group that it matches.
+    # A dependency goes to the group with the most specific pattern, not to the first one.
     groups:
       # Apart from the rest: CodeQL takes a while to support each new version of Kotlin.
       kotlin:
@@ -21,6 +21,9 @@ updates:
           - "minor"
           - "patch"
       gradle-minor-patch:
+        # Needed: a group without patterns counts as more specific than one with wildcards.
+        patterns:
+          - "*"
         update-types:
           - "minor"
           - "patch"
