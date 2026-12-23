@@ -20,6 +20,7 @@ this PC to the wifipad clients that look for servers on the network.
 
 Options:
   --port PORT   UDP port to listen on (default: 7654)
+  --viiper      Create the gamepad with VIIPER, which has to be running (always so on Windows)
   -h, --help    Show this help"""
 
 // How often receive() wakes up to check the client timeout.
@@ -28,7 +29,13 @@ private const val POLL_MILLIS = 50
 // Larger than any message, so oversized datagrams are not truncated to a valid size.
 internal const val RECEIVE_BUFFER_SIZE = 64
 
-internal data class Options(val port: Int = Protocol.DEFAULT_PORT, val help: Boolean = false)
+private val isWindows = System.getProperty("os.name").startsWith("Windows")
+
+internal data class Options(
+    val port: Int = Protocol.DEFAULT_PORT,
+    val viiper: Boolean = isWindows,
+    val help: Boolean = false,
+)
 
 /** Throws [IllegalArgumentException] with a message for the user if [args] are invalid. */
 internal fun parseArgs(args: Array<String>): Options {
@@ -38,6 +45,7 @@ internal fun parseArgs(args: Array<String>): Options {
         when (val arg = args[i++]) {
             "-h", "--help" -> options = options.copy(help = true)
             "--port" -> options = options.copy(port = parsePort(args.getOrNull(i++)))
+            "--viiper" -> options = options.copy(viiper = true)
             else -> throw IllegalArgumentException("unknown option: $arg")
         }
     }
@@ -71,19 +79,24 @@ fun main(args: Array<String>) {
         fail("Could not listen on UDP port ${options.port}: ${e.message}")
     }
     socket.use {
-        val gamepad = try {
-            VirtualGamepad.create()
+        try {
+            if (options.viiper) {
+                ViiperGamepad.create().use { run(socket, "VIIPER", it::update) }
+            } else {
+                VirtualGamepad.create().use { run(socket, it.devnode ?: "?", it::update) }
+            }
         } catch (e: IllegalStateException) {
             fail(e.message ?: "Could not create the virtual gamepad")
         }
-        gamepad.use {
-            val name = hostName()
-            println("Listening on UDP port ${options.port} as \"$name\". Virtual gamepad: ${gamepad.devnode ?: "?"}")
-            stopOnShutdown(socket)
-            serve(socket, name, update = gamepad::update)
-        }
     }
     println("Stopped")
+}
+
+private fun run(socket: DatagramSocket, gamepad: String, update: (GamepadState) -> Unit) {
+    val name = hostName()
+    println("Listening on UDP port ${socket.localPort} as \"$name\". Virtual gamepad: $gamepad")
+    stopOnShutdown(socket)
+    serve(socket, name, update = update)
 }
 
 internal fun fail(message: String, status: Int = 1): Nothing {
@@ -93,7 +106,7 @@ internal fun fail(message: String, status: Int = 1): Nothing {
 
 /** The name of this PC, or an empty one. `InetAddress.getLocalHost()` could wait for the DNS. */
 private fun hostName(): String = try {
-    File("/proc/sys/kernel/hostname").readText().trim()
+    if (isWindows) System.getenv("COMPUTERNAME").orEmpty() else File("/proc/sys/kernel/hostname").readText().trim()
 } catch (e: IOException) {
     ""
 }
