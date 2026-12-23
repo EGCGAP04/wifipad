@@ -18,15 +18,31 @@ enum class MotionMode(private val sensor: Int?) {
     fun sensorOf(manager: SensorManager): Sensor? = sensor?.let(manager::getDefaultSensor)
 }
 
-/** Keeps the [MotionMode] in [SharedPreferences][android.content.SharedPreferences]. */
+/**
+ * Keeps in [SharedPreferences][android.content.SharedPreferences] what moving the phone does, and how
+ * much of it.
+ */
 class MotionStore(context: Context) {
     private val prefs = context.getSharedPreferences("motion", Context.MODE_PRIVATE)
 
-    fun load(): MotionMode = MotionMode.entries.find { it.name == prefs.getString(KEY_MODE, null) } ?: MotionMode.OFF
+    var mode: MotionMode
+        get() = MotionMode.entries.find { it.name == prefs.getString(KEY_MODE, null) } ?: MotionMode.OFF
+        set(value) = prefs.edit().putString(KEY_MODE, value.name).apply()
 
-    fun save(mode: MotionMode) = prefs.edit().putString(KEY_MODE, mode.name).apply()
+    /** As a percentage of the original: with more, a smaller movement of the phone does the same. */
+    fun sensitivityOf(mode: MotionMode): Int =
+        prefs.getInt(KEY_SENSITIVITY + mode.name, 100).coerceIn(MIN_SENSITIVITY, MAX_SENSITIVITY)
 
-    private companion object {
-        const val KEY_MODE = "mode"
+    fun setSensitivity(mode: MotionMode, percent: Int) =
+        prefs.edit().putInt(KEY_SENSITIVITY + mode.name, percent).apply()
+
+    companion object {
+        const val MIN_SENSITIVITY = 50
+        const val MAX_SENSITIVITY = 300
+
+        private const val KEY_MODE = "mode"
+
+        /** Followed by the name of the mode. */
+        private const val KEY_SENSITIVITY = "sensitivity_"
     }
 }

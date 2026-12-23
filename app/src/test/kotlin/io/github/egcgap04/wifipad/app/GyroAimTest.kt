@@ -10,13 +10,13 @@ import kotlin.test.assertTrue
 
 class GyroAimTest {
     /** Turning the phone to the [right] and [up], in degrees per second, held at [rotation]. */
-    private fun turning(right: Float, up: Float, rotation: Int = Surface.ROTATION_90): Pair<Int, Int> {
+    private fun turning(right: Float, up: Float, rotation: Int = Surface.ROTATION_90, sensitivity: Int = 100): Pair<Int, Int> {
         // Around the axes of the screen: up is a positive turn around X, and right a negative one around Y.
         val aroundX = Math.toRadians(up.toDouble()).toFloat()
         val aroundY = -Math.toRadians(right.toDouble()).toFloat()
         return when (rotation) {
-            Surface.ROTATION_90 -> GyroAim.axes(aroundY, -aroundX, rotation)
-            else -> GyroAim.axes(-aroundY, aroundX, rotation)
+            Surface.ROTATION_90 -> GyroAim(sensitivity).axes(aroundY, -aroundX, rotation)
+            else -> GyroAim(sensitivity).axes(-aroundY, aroundX, rotation)
         }
     }
 
@@ -36,10 +36,10 @@ class GyroAimTest {
     @Test
     fun `follows the numbers of the sensor`() {
         // At rotation 90 the X axis of the sensor points up: seen from above, positive is turning left.
-        val (left, _) = GyroAim.axes(1f, 0f, Surface.ROTATION_90)
+        val (left, _) = GyroAim().axes(1f, 0f, Surface.ROTATION_90)
         assertTrue(left < 0)
         // And its Y axis points left: seen from the left side, positive is tilting the top away, to aim down.
-        val (_, down) = GyroAim.axes(0f, 1f, Surface.ROTATION_90)
+        val (_, down) = GyroAim().axes(0f, 1f, Surface.ROTATION_90)
         assertTrue(down > 0)
     }
 
@@ -69,6 +69,15 @@ class GyroAimTest {
             val axes = turning(speed, speed)
             assertTrue(abs(axes.first + axes.second) <= 1, "$speed: $axes")
             assertTrue(length(axes) <= AXIS_MAX, "$speed: $axes")
+        }
+    }
+
+    @Test
+    fun `the sensitivity changes how fast is all the way`() {
+        for ((sensitivity, full) in listOf(50 to 240f, 100 to 120f, 200 to 60f, 300 to 40f)) {
+            assertTrue(turning(full + 0.1f, 0f, sensitivity = sensitivity).first >= AXIS_MAX - 1, "$sensitivity%")
+            assertTrue(turning(full * 0.95f, 0f, sensitivity = sensitivity).first < AXIS_MAX * 0.97, "$sensitivity%")
+            assertEquals(0 to 0, turning(1.9f, 0f, sensitivity = sensitivity), "$sensitivity%: holding still")
         }
     }
 }

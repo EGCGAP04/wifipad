@@ -136,5 +136,18 @@
                 android:minHeight="48dp"
                 android:text="@string/motion_aim" />
         </RadioGroup>
+
+        <!-- Hidden while moving the phone does nothing. -->
+        <TextView
+            android:id="@+id/sensitivity_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <SeekBar
+            android:id="@+id/sensitivity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp" />
     </LinearLayout>
 </ScrollView>
