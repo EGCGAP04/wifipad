@@ -28,7 +28,7 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
 
     private val mutableState = MutableStateFlow(GamepadState.NEUTRAL)
 
-    /** The current state, updated on every touch that changes it. */
+    /** The current state, updated on every touch or movement of the phone that changes it. */
     val state: StateFlow<GamepadState> = mutableState.asStateFlow()
 
     private var tracker: TouchTracker? = null

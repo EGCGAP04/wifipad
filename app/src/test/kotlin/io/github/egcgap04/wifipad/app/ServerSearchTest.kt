@@ -35,7 +35,7 @@ class ServerSearchTest {
     fun closeServer() = server.close()
 
     /** Runs the search in another thread during [block], because receive() blocks this one. */
-    private fun searching(block: suspend CoroutineScope.() -> Unit) = runBlocking {
+    private fun searching(search: ServerSearch = this.search, block: suspend CoroutineScope.() -> Unit) = runBlocking {
         val job = launch(Dispatchers.IO) { DatagramSocket().use { search.run(it) } }
         try {
             withTimeout(10_000) { block() }
@@ -58,6 +58,15 @@ class ServerSearchTest {
 
     private fun found(name: String, status: ServerStatus = ServerStatus.FREE) =
         listOf(FoundServer(ConnectionSettings("127.0.0.1", server.localPort), name, status))
+
+    @Test
+    fun `asks once per second by default`() = searching(ServerSearch { targets }) {
+        receiveQuery()
+        val start = System.nanoTime()
+        receiveQuery()
+        val millis = (System.nanoTime() - start) / 1_000_000
+        assertTrue(millis >= 800, "$millis ms") // Less than 1000, in case the first one was read late.
+    }
 
     @Test
     fun `finds a server, follows its status and forgets it when it stops answering`() = searching {

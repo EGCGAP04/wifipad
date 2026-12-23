@@ -32,7 +32,7 @@
     <string name="edit_hint">Drag a control to move it,\nor tap it to change its size</string>
     <string name="smaller">Make smaller</string>
     <string name="bigger">Make bigger</string>
-    <!-- The size of a control, as a percentage of the original. -->
+    <!-- The size of a control, or the sensitivity for screen readers, as a percentage of the original. -->
     <string name="size">%d%%</string>
     <string name="reset">Reset</string>
     <string name="cancel">Cancel</string>
