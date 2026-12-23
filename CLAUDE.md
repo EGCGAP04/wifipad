@@ -63,10 +63,10 @@ Reglas:
 
 ## Entorno
 
-- PC: Linux Mint (base Ubuntu, `apt`). JDK 21 (el de Android Studio sirve).
+- PC: Linux Mint (base Ubuntu, `apt`). JDK 25 (el de Android Studio sirve, si está actualizado).
 - Android: Android Studio, Gradle con Kotlin DSL y version catalog (`gradle/libs.versions.toml`), `minSdk 26`.
 - Las versiones de dependencias y plugins van **siempre** en el version catalog. Única excepción: los plugins del bloque `plugins {}` de `settings.gradle.kts` (foojay), porque ahí el catálogo todavía no está disponible.
-- Las toolchains (`jvmToolchain(17)` en `:protocol`) las resuelve Gradle con foojay: alcanza con tener un JDK 21 para correr Gradle.
+- Las toolchains (17 en `:protocol` y `:app`, 25 en `:server`) las resuelve Gradle con foojay: alcanza con tener un JDK 25 para correr Gradle.
 
 ## Comandos
 
