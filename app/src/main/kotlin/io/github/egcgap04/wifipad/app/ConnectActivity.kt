@@ -77,7 +77,11 @@ class ConnectActivity : Activity() {
     private fun setUpMotion() {
         val store = MotionStore(this)
         val sensors = getSystemService(SensorManager::class.java)
-        val buttons = mapOf(MotionMode.OFF to R.id.motion_off, MotionMode.STEER to R.id.motion_steer)
+        val buttons = mapOf(
+            MotionMode.OFF to R.id.motion_off,
+            MotionMode.STEER to R.id.motion_steer,
+            MotionMode.AIM to R.id.motion_aim,
+        )
         for ((mode, id) in buttons) {
             if (mode == MotionMode.OFF || mode.sensorOf(sensors) != null) continue
             val button = findViewById<Button>(id)

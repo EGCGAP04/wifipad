@@ -17,6 +17,7 @@
     <string name="motion_title">Moving the phone</string>
     <string name="motion_off">Does nothing</string>
     <string name="motion_steer">Tilt it to steer</string>
+    <string name="motion_aim">Turn it to aim</string>
     <!-- One of the options above, disabled. -->
     <string name="motion_no_sensor">%s (this phone does not have the sensor)</string>
     <string name="error_host">Enter an IPv4 address, like 192.168.0.10</string>

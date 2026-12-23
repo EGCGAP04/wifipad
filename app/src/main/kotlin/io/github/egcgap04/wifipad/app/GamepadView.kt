@@ -113,6 +113,13 @@ class GamepadView @JvmOverloads constructor(context: Context, attrs: AttributeSe
         publish()
     }
 
+    /** Adds [axes], as (x, y), to what the fingers do with the right stick. Does nothing while editing. */
+    fun aim(axes: Pair<Int, Int>) {
+        if (isEditing) return
+        tracker?.aim = axes
+        publish()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val handler: TouchHandler = editor ?: tracker ?: return false
         when (event.actionMasked) {

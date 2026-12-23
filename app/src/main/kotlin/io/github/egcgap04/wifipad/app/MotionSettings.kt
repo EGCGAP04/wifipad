@@ -9,7 +9,10 @@ enum class MotionMode(private val sensor: Int?) {
     OFF(null),
 
     /** The phone is a steering wheel; see [Steering]. */
-    STEER(Sensor.TYPE_ACCELEROMETER);
+    STEER(Sensor.TYPE_ACCELEROMETER),
+
+    /** Turning the phone moves the right stick; see [GyroAim]. */
+    AIM(Sensor.TYPE_GYROSCOPE);
 
     /** The sensor of this phone, or null if it lacks one or the mode uses none. */
     fun sensorOf(manager: SensorManager): Sensor? = sensor?.let(manager::getDefaultSensor)

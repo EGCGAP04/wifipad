@@ -1,8 +1,10 @@
 package io.github.egcgap04.wifipad.app
 
 import io.github.egcgap04.wifipad.protocol.GamepadState
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class TouchTrackerTest {
     private val layout = GamepadLayout(2400f, 1080f)
@@ -307,5 +309,40 @@ class TouchTrackerTest {
         tracker.down(0, left)
         tracker.cancel()
         assertEquals(GamepadState(lx = 12345), tracker.state)
+    }
+
+    @Test
+    fun `aiming moves the right stick only`() {
+        tracker.aim = 1000 to -2000
+        tracker.down(0, left)
+        tracker.down(1, a)
+        assertEquals(GamepadState(buttons = GamepadState.A, rx = 1000, ry = -2000), tracker.state)
+        tracker.aim = 0 to 0
+        assertEquals(GamepadState(buttons = GamepadState.A), tracker.state)
+    }
+
+    @Test
+    fun `aiming adds to the finger on the right stick`() {
+        tracker.down(0, right)
+        tracker.move(0, right.x + right.radius / 2, right.y)
+        val finger = tracker.state.rx
+        tracker.aim = 5000 to -3000
+        assertEquals(finger + 5000 to -3000, tracker.state.rx to tracker.state.ry)
+        tracker.aim = -finger to 0
+        assertEquals(0 to 0, tracker.state.rx to tracker.state.ry, "one can undo the other")
+        tracker.up(0)
+        assertEquals(-finger to 0, tracker.state.rx to tracker.state.ry)
+    }
+
+    @Test
+    fun `aiming and the finger together stay in the circle`() {
+        tracker.down(0, right)
+        tracker.move(0, right.x + right.radius * 2, right.y)
+        for (aim in listOf(GamepadState.AXIS_MAX to 0, 0 to GamepadState.AXIS_MAX, 23169 to -23169)) {
+            tracker.aim = aim
+            val (x, y) = tracker.state.rx.toDouble() to tracker.state.ry.toDouble()
+            assertTrue(hypot(x, y) <= GamepadState.AXIS_MAX, "$aim: $x, $y")
+            assertTrue(hypot(x, y) > GamepadState.AXIS_MAX - 3, "$aim: $x, $y")
+        }
     }
 }
